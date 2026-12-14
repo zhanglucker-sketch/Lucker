@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>内容创意组 · 数据看板</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+:root{
+ --bg:#f4f7fc;--sf:#ffffff;--ink:#0f1b33;--ink2:#42506b;--mut:#8492a8;--line:#e8edf6;
+ --brand:#2f6bff;--brand2:#7a5cff;--ok:#12a05e;--warn:#e8981f;--bad:#dd4b3e;
+ --sh:0 1px 2px rgba(15,27,51,.04),0 16px 40px -32px rgba(15,27,51,.45);
+ --r:16px;
+}
+body{font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
+ background:radial-gradient(1100px 460px at 6% -12%,#e3edff 0,rgba(227,237,255,0) 62%),radial-gradient(900px 440px at 94% -8%,#efe9ff 0,rgba(239,233,255,0) 58%),var(--bg);
+ -webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font:inherit;color:inherit}
+a{color:inherit}
+
+/* ---------- 顶部 ---------- */
+.sticky{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.86);backdrop-filter:saturate(180%) blur(16px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1480px;margin:0 auto;padding:0 26px}
+.hd{display:flex;align-items:center;gap:14px;height:60px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2f6bff,#7a5cff);display:grid;place-items:center;box-shadow:0 8px 18px -10px rgba(47,107,255,.9);flex:none}
+.mark svg{width:17px;height:17px;color:#fff}
+.brand h1{margin:0;font-size:16.5px;font-weight:650;letter-spacing:.4px;white-space:nowrap}
+.brand .bt{font-size:10.5px;color:var(--mut);letter-spacing:.7px;margin-top:1px;white-space:nowrap}
+.meta{margin-left:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#f0f5ff;color:#3f5aa9;font-size:11px;font-weight:600;letter-spacing:.3px;white-space:nowrap}
+.badge svg{width:10px;height:10px}
+.sync{display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.live{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(18,160,94,.14)}
+.live.off{background:var(--warn);box-shadow:0 0 0 4px rgba(232,152,31,.14)}
+.iconbtn{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink2);background:#fff;transition:.15s}
+.iconbtn:hover{border-color:#cddbf4;color:var(--brand)}
+.iconbtn svg{width:14px;height:14px}
+.hd2{display:flex;align-items:center;gap:14px;min-height:56px;padding:6px 0;border-top:1px solid rgba(232,237,246,.7);flex-wrap:wrap}
+.tabs{display:flex;gap:3px;background:#eff4fb;border-radius:12px;padding:3px;flex:none}
+.tab{padding:7px 15px;border-radius:9px;font-size:12.5px;color:var(--mut);transition:.15s;white-space:nowrap}
+.tab.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(15,27,51,.08)}
+.period{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+.seg{display:flex;background:#eff4fb;border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:5px 11px;border-radius:8px;font-size:12px;color:var(--mut);white-space:nowrap;transition:.15s}
+.seg button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 2px rgba(15,27,51,.07)}
+.navb{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink2);display:grid;place-items:center;font-size:12px}
+.navb:disabled{opacity:.35;cursor:default}
+.plabel{font-size:12.5px;font-weight:600;min-width:124px;text-align:center;white-space:nowrap}
+.back{padding:4px 9px;font-size:11px;border-radius:7px;border:1px solid var(--line);color:var(--mut);background:#fff}
+
+/* ---------- 主体 ---------- */
+main{padding:22px 0 64px}
+.toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:5px 11px;border-radius:999px;font-size:11.5px;color:var(--mut);background:#fff;border:1px solid var(--line);transition:.15s;white-space:nowrap}
+.chip:hover{border-color:#d3e0f6}
+.chip.on{color:#fff;border-color:transparent;box-shadow:0 4px 10px -6px rgba(15,27,51,.5)}
+.sel{height:34px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 10px;font-size:12px;color:var(--ink2);outline:none;max-width:196px}
+.search{position:relative;flex:1;min-width:190px;max-width:330px}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:#a7b3c6}
+.search input{width:100%;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 12px 0 31px;font-size:12.5px;outline:none}
+.search input:focus,.sel:focus{border-color:#bad0ff;box-shadow:0 0 0 3px rgba(47,107,255,.08)}
+.clear{font-size:11.5px;color:var(--brand);padding:5px 2px;white-space:nowrap}
+
+.card{background:var(--sf);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;min-width:0}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.ch .dot{width:5px;height:5px;border-radius:3px;background:var(--brand);flex:none}
+.ch h3{margin:0;font-size:13.5px;font-weight:650;letter-spacing:.3px}
+.ch .hint{margin-left:auto;font-size:11px;color:var(--mut);font-weight:400}
+
+.kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px;margin-bottom:16px}
+.kcard{padding:16px 16px 14px}
+.klab{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);white-space:nowrap}
+.klab i{width:5px;height:5px;border-radius:3px;flex:none}
+.kval{font-size:28px;font-weight:700;line-height:1.2;margin-top:7px;letter-spacing:-.6px;white-space:nowrap}
+.kval small{font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:2px}
+.ksub{font-size:10.5px;color:var(--mut);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{font-variant-numeric:tabular-nums}
+
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.ga{grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}
+.gb{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.gc{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+@media(max-width:1100px){.ga,.gb,.gc{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.legend{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:10px}
+.lg{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2);white-space:nowrap}
+.lg b{width:8px;height:8px;border-radius:3px;flex:none}
+.lg span{color:var(--mut);font-size:10.5px}
+
+.riskbox{display:flex;flex-direction:column;gap:1px;max-height:308px;overflow:auto;margin:0 -6px}
+.rrow{display:flex;align-items:center;gap:9px;padding:9px 6px;border-radius:9px;text-align:left;width:100%}
+.rrow:hover{background:#f7faff}
+.rdot{width:6px;height:6px;border-radius:50%;flex:none}
+.rname{flex:1;min-width:0;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+.rtag{font-size:10.5px;padding:2px 7px;border-radius:6px;white-space:nowrap;flex:none}
+
+.tw{overflow:auto;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:760px}
+th{font-size:11px;font-weight:600;color:var(--mut);text-align:left;padding:0 12px 9px;border-bottom:1px solid var(--line);white-space:nowrap;letter-spacing:.2px}
+th.sk{cursor:pointer;user-select:none;transition:color .15s}
+th.sk:hover{color:var(--brand)}
+th.sk i{font-style:normal;margin-left:4px;font-size:9px;color:#c6cfdd;font-weight:400}
+th.sk.on{color:var(--brand)}
+th.sk.on i{color:var(--brand)}
+td{padding:10px 12px;border-bottom:1px solid #f2f5fb;color:var(--ink2);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#f8faff}
+td.tname{max-width:330px;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:500}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;padding:2px 8px;border-radius:999px;line-height:1.6;white-space:nowrap}
+.prog{display:flex;align-items:center;gap:7px;min-width:92px}
+.pg{flex:1;height:4px;background:#eff3fa;border-radius:99px;overflow:hidden}
+.pg i{display:block;height:100%;border-radius:99px}
+.pgp{font-size:10.5px;color:var(--mut);width:30px;text-align:right}
+.tag{display:inline-block;font-size:10.5px;color:#66748c;background:#f4f7fc;border-radius:6px;padding:1px 7px;margin-right:4px}
+.pager{display:flex;align-items:center;gap:14px;justify-content:flex-end;padding-top:12px}
+.pager button{font-size:11.5px;color:var(--ink2);border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 11px}
+.pager button:disabled{opacity:.45;cursor:default}
+.pager span{font-size:11px;color:var(--mut)}
+@media(max-width:760px){td.tname{max-width:190px}}
+
+.empty{padding:34px 10px;text-align:center;color:var(--mut);font-size:12.5px}
+.loadwrap{padding:110px 0;text-align:center;color:var(--mut);font-size:12.5px}
+.spin{width:26px;height:26px;border-radius:50%;border:2px solid #e3ebf8;border-top-color:var(--brand);margin:0 auto 14px;animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.errbox{max-width:560px;margin:70px auto;text-align:center;border:1px solid #f3d7d3;background:#fff8f7;border-radius:14px;padding:26px}
+.errbox b{display:block;font-size:14px;margin-bottom:8px}
+.errbox p{font-size:12px;color:var(--mut);margin:0 0 16px;word-break:break-all}
+.errbox button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 16px;font-size:12px}
+
+/* ---------- 排期甘特 ---------- */
+.gantt{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff}
+.ginner{position:relative}
+.gthead{position:sticky;top:0;z-index:9;display:flex;background:#fff;border-bottom:1px solid var(--line);height:36px}
+.gnh{position:sticky;left:0;z-index:10;width:320px;flex:0 0 320px;background:#fff;border-right:1px solid var(--line);display:flex;align-items:center;padding:0 13px;font-size:11px;color:var(--mut);font-weight:600;letter-spacing:.3px}
+.gth{position:relative;flex:none}
+.gtk{position:absolute;top:50%;transform:translate(-50%,-50%);font-size:10px;color:#a2aec2;white-space:nowrap}
+.gtick{position:absolute;top:0;bottom:0;border-left:1px solid #f1f5fc}
+.grow{display:flex;height:33px;border-bottom:1px solid #f5f8fd}
+.gname{position:sticky;left:0;z-index:8;width:320px;flex:0 0 320px;background:#fff;border-right:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 13px;min-width:0}
+.gdot{width:5px;height:5px;border-radius:50%;flex:none}
+.gnt{font-size:11.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.gpc{font-size:10px;color:#a2aec2;font-variant-numeric:tabular-nums}
+.gtrack{position:relative;flex:none}
+.gbar{position:absolute;top:6px;height:20px;border-radius:6px;overflow:hidden;display:flex;align-items:center;min-width:5px}
+.gbar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px}
+.gbar em{position:relative;z-index:2;font-style:normal;font-size:10px;color:#fff;padding-left:7px;white-space:nowrap}
+.ghead{display:flex;height:33px;align-items:center;border-bottom:1px solid var(--line);background:#f8fbff}
+.ghn{width:320px;flex:0 0 320px;position:sticky;left:0;z-index:7;background:#f8fbff;border-right:1px solid var(--line);padding:0 13px;font-size:11.5px;font-weight:650;display:flex;align-items:center;gap:8px}
+.ghn em{font-style:normal;font-size:10.5px;color:var(--mut);font-weight:400}
+.ghbar{display:flex;gap:2px;padding-left:10px;flex:1}
+.ghbar s{width:14px;height:4px;border-radius:2px;text-decoration:none}
+.gnow{position:absolute;top:36px;bottom:0;border-left:2px dashed #f0a11a;z-index:3;pointer-events:none}
+.gnow b{position:absolute;top:0;left:-1px;transform:translate(-50%,0);background:#fff7e8;color:#b9770c;font-size:9.5px;font-weight:600;padding:1px 6px;border-radius:0 0 5px 5px;border:1px solid #f3d7a5;border-top:0;white-space:nowrap}
+
+/* ---------- 今日 ---------- */
+.tgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.tcard{padding:16px 16px 8px}
+.tchead{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.tchead b{font-size:12.5px}
+.tchead span{margin-left:auto;font-size:10.5px;color:var(--mut)}
+.trow{display:block;padding:8px 4px;border-top:1px solid #f4f7fc;border-radius:8px;text-align:left;width:100%}
+.trow:hover{background:#f8faff}
+.tline{display:flex;align-items:center;gap:6px}
+.tline b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:500}
+.tmeta{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--mut);margin-top:3px}
+.tmeta .tm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbadge{font-size:9.5px;padding:1px 5px;border-radius:4px;background:#fff3e0;color:#b9770c;white-space:nowrap;flex:none}
+
+/* ---------- 设计师 ---------- */
+.dgrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.dcard{padding:16px;text-align:left;transition:.16s;border:1px solid var(--line);background:#fff;border-radius:var(--r);box-shadow:var(--sh);min-width:0;display:block;width:100%}
+.dcard:hover{transform:translateY(-2px);border-color:#d3e0f6}
+.dcard.on{border-color:#9dc0ff;box-shadow:0 0 0 3px rgba(47,107,255,.09),var(--sh)}
+.dhead{display:flex;align-items:center;gap:10px}
+.dhead b{font-size:13.5px}
+.dhead .dm{display:block;font-size:10.5px;color:var(--mut);font-weight:400;margin-top:1px}
+.ring{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;margin-left:auto;position:relative}
+.ring:after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+.ring span{position:relative;z-index:2;font-size:10.5px;font-weight:650;color:var(--ink2)}
+.dbar{display:flex;height:5px;border-radius:3px;overflow:hidden;background:#f0f4fb;margin:12px 0 10px}
+.dbar i{height:100%}
+.dstats{display:flex;gap:6px}
+.dstat{flex:1;min-width:0;background:#f8faff;border-radius:9px;padding:7px 9px}
+.dstat b{font-size:15px;font-weight:650;display:block;line-height:1.25}
+.dstat span{font-size:9.5px;color:var(--mut)}
+.dtop{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.dtop h2{margin:0;font-size:17px;letter-spacing:.3px}
+.dtop p{margin:2px 0 0;font-size:11.5px;color:var(--mut)}
+
+/* ---------- 详情抽屉 ---------- */
+.mask{position:fixed;left:0;top:0;width:100vw;height:100vh;background:rgba(15,27,51,.36);backdrop-filter:blur(3px);z-index:80;display:flex;justify-content:flex-end}
+.panel{width:min(560px,100vw);background:#fff;height:100%;overflow:auto;box-shadow:-24px 0 60px rgba(15,27,51,.18);padding:26px 30px 40px;position:relative;margin-left:auto}
+.panel h2{margin:6px 0 0;font-size:19px;line-height:1.45;letter-spacing:.2px;padding-right:30px}
+.pclose{position:absolute;right:22px;top:22px;width:32px;height:32px;border-radius:9px;color:var(--mut);display:grid;place-items:center}
+.pclose:hover{background:#f4f7fc}
+.dgrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 18px;margin:18px 0 6px}
+.dfield{min-width:0}
+.dfield span{display:block;font-size:10.5px;color:var(--mut);margin-bottom:2px}
+.dfield b{display:block;font-size:12.5px;font-weight:500;color:var(--ink);word-break:break-word}
+.sect{margin-top:20px;padding-top:18px;border-top:1px solid #f1f5fb}
+.sect h4{margin:0 0 12px;font-size:12px;font-weight:650;color:var(--ink2);letter-spacing:.4px}
+.step{display:flex;gap:10px;padding-bottom:14px;position:relative}
+.step:before{content:"";position:absolute;left:5px;top:14px;bottom:0;width:1px;background:#eef2f9}
+.step:last-child:before{display:none}
+.sdot{width:11px;height:11px;border-radius:50%;border:2px solid #cfdcf1;background:#fff;flex:none;margin-top:2px;z-index:2}
+.sdot.done{border-color:var(--ok);background:var(--ok)}
+.step b{font-size:12px;font-weight:600;display:block}
+.step span{font-size:11px;color:var(--mut);display:block;margin-top:2px}
+.note{font-size:12px;color:var(--ink2);line-height:1.75;white-space:pre-wrap;background:#f8faff;border-radius:10px;padding:11px 13px}
+.pathrow{display:flex;gap:8px;align-items:center}
+.pathrow code{flex:1;min-width:0;font-size:11px;color:#5a6b86;background:#f8faff;border-radius:9px;padding:9px 11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.copy{flex:none;font-size:11px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--ink2);background:#fff}
+
+/* ---------- 提示 ---------- */
+.toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#101a2e;color:#fff;font-size:12px;padding:9px 16px;border-radius:10px;box-shadow:0 12px 30px rgba(15,27,51,.3);z-index:120}
+.foot{max-width:1480px;margin:0 auto;padding:0 26px 38px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:10.5px;color:#a2aec2}
+
+/* ---------- 阅读字号与细节（整体放大 / 去掉人名色块） ---------- */
+.editlink{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:999px;background:#0f1b33;color:#fff;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;transition:.15s}
+.editlink:hover{background:#22345a}
+.editlink svg{width:11px;height:11px}
+body{font-size:15px}
+.brand h1{font-size:17.5px}
+.brand .bt{font-size:11px}
+.back{font-size:12px}
+.tab,.plabel{font-size:13.5px}
+.seg button,.sel{font-size:13px}
+.chip,.clear,.pager button{font-size:12.5px}
+.search input{font-size:13.5px}
+.badge{font-size:12px}
+.sync{font-size:12.5px}
+.ch h3{font-size:14.5px}
+.ch .hint{font-size:12px}
+.klab{font-size:12.5px}
+.kval{font-size:30px}
+.ksub{font-size:11.5px}
+.lg{font-size:12.5px}
+.lg span{font-size:11.5px}
+.rname{font-size:13px}
+.rtag{font-size:11.5px}
+table{font-size:13.5px}
+th{font-size:12px}
+.pill,.tag{font-size:11.5px}
+.pgp{font-size:11.5px}
+.pager span{font-size:12px}
+.gnh,.gnt,.ghn{font-size:12.5px}
+.gpc,.gtk,.gbar em{font-size:11px}
+.ghn em{font-size:11.5px}
+.tchead b{font-size:14px;font-weight:700;color:var(--ink)}
+.tline b{font-size:13px;color:var(--ink)}
+.tmeta{font-size:11.5px}
+.tbadge{font-size:11px}
+.dhead b{font-size:15.5px;font-weight:700;color:var(--ink);letter-spacing:.2px}
+.dhead .dm{font-size:11.5px}
+.dstat b{font-size:16px}
+.dstat span{font-size:11px}
+.dtop h2{font-size:19px}
+.dtop p{font-size:12.5px}
+.dfield span{font-size:11.5px}
+.dfield b{font-size:13.5px}
+.sect h4{font-size:13px}
+.step b{font-size:13px}
+.step span{font-size:12px}
+.note{font-size:13px}
+.pathrow code,.copy{font-size:12px}
+.foot{font-size:11.5px}.empty,.loadwrap{font-size:13.5px}
+.toast{font-size:13px}
+@media(max-width:720px){
+ .wrap{padding:0 14px}.hd{height:auto;padding:12px 0;flex-wrap:wrap}.meta{margin-left:0;justify-content:flex-start}
+ .period{margin-left:0}.plabel{min-width:104px}.tabs{width:100%;overflow:auto}.tab{flex:1}
+ .card{padding:14px}
+}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="sticky">
+    <div class="wrap">
+      <div class="hd">
+        <div class="brand">
+          <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V10M9.3 19V5M14.7 19v-6M20 19H3"/></svg></div>
+          <div><h1>内容创意组 · 数据看板</h1><div class="bt">CONTENT &amp; CREATIVE · READ ONLY</div></div>
+        </div>
+        <div class="meta">
+          <span class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>只读视图</span>
+          <a class="editlink" href="https://lucker.zhangqi.art/" target="_blank" rel="noopener">编辑看板<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 17 17 7"/><path d="M9 7h8v8"/></svg></a>
+          <span class="sync"><i class="live" id="liveD"></i><span id="syncT">实时同步</span></span>
+          <span class="sync" id="updT">—</span>
+          <button class="iconbtn" id="reload" title="刷新数据" aria-label="刷新数据"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.2"/><path d="M21 3v6h-6"/></svg></button>
+        </div>
+      </div>
+      <div class="hd2">
+        <div class="tabs" id="tabs">
+          <button class="tab on" data-v="overview">总览</button>
+          <button class="tab" data-v="schedule">排期</button>
+          <button class="tab" data-v="tree">结构树</button>
+          <button class="tab" data-v="designers">设计师</button>
+        </div>
+        <div class="period">
+          <div class="seg" id="seg">
+            <button data-m="day">今日</button>
+            <button data-m="week" class="on">本周</button>
+            <button data-m="month">月度</button>
+            <button data-m="quarter">季度</button>
+            <button data-m="year">年度</button>
+            <button data-m="all">全部</button>
+          </div>
+          <button class="navb" id="prev" aria-label="上一期">◀</button>
+          <span class="plabel" id="plabel">—</span>
+          <button class="navb" id="next" aria-label="下一期">▶</button>
+          <button class="back" id="back" hidden>回到本期</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <main class="wrap" id="view"></main>
+  <div class="foot"><span>数据来源：内容创意组工作看板 · Supabase</span><span>只读视图，不提供新增 / 修改 / 删除功能</span></div>
+</div>
+
+<div id="drawer"></div>
+<div id="toast" hidden></div>
+
+<script>
+/* ============================================================================
+   内容创意组 · 只读数据看板（SEE.html）
+   数据源与原工作看板（index.html）完全一致：Supabase tasks / settings
+   只做 SELECT 查询，不含任何新增、修改、删除逻辑
+   ========================================================================== */
+const SUPABASE_URL = "https://kynlglwctlicnnydumke.supabase.co"
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt5bmxnbHdjdGxpY25ueWR1bWtlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4NzkzMDYsImV4cCI6MjEwNzQ1NTMwNn0.FpKcqdsrMwb1sRK4nmk8Tf8b0qY7J_pLMgEPnO2v40I"
+/* 公开只读视图：已移除访问密码 */
+
+const sb = (window.supabase && window.supabase.createClient)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false,autoRefreshToken:false}})
+  : null
+
+/* ---------- 基础工具 ---------- */
+const $ = (s, r) => (r || document).querySelector(s)
+const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s))
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+const fmt = n => Number(n || 0).toLocaleString('zh-CN')
+const cut = (s, n) => { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n - 1) + '…' : s }
+const alpha = (hex, a) => { const h = String(hex).replace('#',''); const v = parseInt(h, 16); return 'rgba(' + ((v>>16)&255) + ',' + ((v>>8)&255) + ',' + (v&255) + ',' + a + ')' }
+const hhmm = d => d ? d.toLocaleTimeString('zh-CN', {hour:'2-digit', minute:'2-digit'}) : '—'
+
+/* ---------- 日期 ---------- */
+const iso = d => d.toLocaleDateString('sv')
+const TD = () => iso(new Date())
+const addD = (s, n) => iso(new Date(+new Date(s + 'T00:00') + n * 864e5))
+const dnum = s => { const p = String(s || '').split('-').map(Number); return Date.UTC(p[0] || 1970, (p[1] || 1) - 1, p[2] || 1) }
+const ddiff = (a, b) => Math.round((dnum(b) - dnum(a)) / 864e5)
+const CN = ['日','一','二','三','四','五','六']
+
+/* ---------- 节假日规则（与原看板一致，周期按工作日计算） ---------- */
+const HOLIDAY_RULES = [
+  {name:'周末', type:'off', weekend:[0,6], days:2},
+  /* 2025 */
+  {name:'元旦', type:'off', start:'2025-01-01', end:'2025-01-01', days:1},
+  {name:'春节', type:'off', start:'2025-01-28', end:'2025-02-04', days:8},
+  {name:'春节调休上班', type:'work', start:'2025-01-26', end:'2025-01-26'},
+  {name:'春节调休上班', type:'work', start:'2025-02-08', end:'2025-02-08'},
+  {name:'清明节', type:'off', start:'2025-04-04', end:'2025-04-06', days:3},
+  {name:'劳动节', type:'off', start:'2025-05-01', end:'2025-05-05', days:5},
+  {name:'劳动节调休上班', type:'work', start:'2025-04-27', end:'2025-04-27'},
+  {name:'端午节', type:'off', start:'2025-05-31', end:'2025-06-02', days:3},
+  {name:'国庆节·中秋节', type:'off', start:'2025-10-01', end:'2025-10-08', days:8},
+  {name:'国庆调休上班', type:'work', start:'2025-09-28', end:'2025-09-28'},
+  {name:'国庆调休上班', type:'work', start:'2025-10-11', end:'2025-10-11'},
+  /* 2026 */
+  {name:'元旦', type:'off', start:'2026-01-01', end:'2026-01-03', days:3},
+  {name:'元旦调休上班', type:'work', start:'2026-01-04', end:'2026-01-04'},
+  {name:'春节', type:'off', start:'2026-02-15', end:'2026-02-23', days:9},
+  {name:'春节调休上班', type:'work', start:'2026-02-14', end:'2026-02-14'},
+  {name:'春节调休上班', type:'work', start:'2026-02-28', end:'2026-02-28'},
+  {name:'清明节', type:'off', start:'2026-04-04', end:'2026-04-06', days:3},
+  {name:'劳动节', type:'off', start:'2026-05-01', end:'2026-05-05', days:5},
+  {name:'劳动节调休上班', type:'work', start:'2026-05-09', end:'2026-05-09'},
+  {name:'端午节', type:'off', start:'2026-06-19', end:'2026-06-21', days:3},
+  {name:'中秋节', type:'off', start:'2026-09-25', end:'2026-09-27', days:3},
+  {name:'国庆节', type:'off', start:'2026-10-01', end:'2026-10-07', days:7},
+  {name:'国庆调休上班', type:'work', start:'2026-09-20', end:'2026-09-20'},
+  {name:'国庆调休上班', type:'work', start:'2026-10-10', end:'2026-10-10'},
+];
+const ruleHit = (r, s) => r.weekend ? r.weekend.includes(new Date(s + 'T00:00').getDay()) : (r.start <= s && s <= r.end)
+const isWork = s => { let t = null; for (const r of HOLIDAY_RULES) { if (ruleHit(r, s)) t = r.type } return t ? t === 'work' : true }
+function wdays(a, b){
+  if (!a || !b) return null
+  if (b < a) return -wdays(b, a)
+  let n = 0, d = a
+  while (d < b) { d = addD(d, 1); if (isWork(d)) n++ }
+  return n
+}
+
+/* ---------- 状态 ---------- */
+const ST_ALL = ['审核中','进行中','待启动','已完成','已暂停']
+const SC = {'已完成':'#12a05e','进行中':'#2f6bff','审核中':'#e8981f','待启动':'#8a97ad','已暂停':'#dd4b3e','待修改':'#8b5cf6','已转交':'#0ea5e9','已延期':'#d97706'}
+const stColor = s => SC[s] || '#94a0b3'
+const si = s => { const i = ST_ALL.indexOf(s); return i < 0 ? ST_ALL.length : i }
+const isDone = t => t.s === '已完成'
+const open_ = t => !['已完成','已暂停','已转交'].includes(t.s)
+const warn_ = t => ['进行中','审核中'].includes(t.s)
+const typeFirst = t => (t.ty || '未分类').split(',')[0].trim() || '未分类'
+const G = d => { d = (d || '').trim(); if (!d) return '未填写部门'; if (/国际/.test(d)) return '国际LED事业部'; if (/国内/i.test(d)) return '国内LED事业部'; return d }
+
+/* ---------- 运行状态 ---------- */
+const B = []
+const P = {v:'overview', m:'week', off:0, who:'', st:'', dept:'', q:'', page:0, dpage:0, gdone:false, sk:'', sd:1}
+const S = {lead:[72,48,24,12], updated:null, sync:'live', loading:true, err:''}
+const CYC = new Map()
+let CH = []
+
+/* ---------- 数据读取（只读） ---------- */
+function norm(r){
+  let st = r.stages; if (typeof st === 'string') { try { st = JSON.parse(st) } catch (e) { st = [] } }
+  let rm = r.rm; if (typeof rm === 'string') { try { rm = JSON.parse(rm) } catch (e) { rm = [] } }
+  const s0 = r.s === '待开展' ? '待启动' : (r.s || '待启动')
+  return {
+    id: r.id, t: r.t || '未命名项目', ty: r.ty || '', d: r.d || '', s: s0,
+    p: clamp(+r.p || 0, 0, 1), n: (r.n === '' || r.n == null) ? null : +r.n,
+    a: (r.a || '').slice(0,10), b: (r.b || '').slice(0,10),
+    de: r.de || '', r: r.r || '', f: !!r.f, note: r.note || '', pr: r.pr || '', path: r.path || '',
+    rm: Array.isArray(rm) ? rm : [], stages: Array.isArray(st) ? st : [],
+    created: (r.created_at || '').slice(0,10)
+  }
+}
+async function loadTasks(){
+  if (!sb) throw new Error('Supabase SDK 未加载，请检查网络后刷新')
+  const rows = []; let from = 0
+  for (;;) {
+    const {data, error} = await sb.from('tasks').select('*').order('id').range(from, from + 999)
+    if (error) throw new Error(error.message || '读取任务失败')
+    rows.push.apply(rows, data || [])
+    if (!data || data.length < 1000) break
+    from += 1000
+  }
+  B.length = 0
+  rows.forEach(r => B.push(norm(r)))
+  CYC.clear()
+  return B.length
+}
+async function loadSettings(){
+  if (!sb) return
+  try {
+    const {data} = await sb.from('settings').select('value').eq('key','board').maybeSingle()
+    let v = data && data.value
+    if (typeof v === 'string') { try { v = JSON.parse(v) } catch (e) { v = null } }
+    if (v && Array.isArray(v.lead)) {
+      const lead = v.lead.map(Number).filter(x => x > 0).sort((a, b) => b - a)
+      if (lead.length) S.lead = lead
+    }
+  } catch (e) {}
+}
+
+/* ---------- 周期 / 时间范围 ---------- */
+function cyc(t){
+  if (CYC.has(t.id)) return CYC.get(t.id)
+  const st = (t.stages || []).filter(x => x.a && x.b)
+  const v = st.length ? st.reduce((s, x) => s + Math.max(0, wdays(x.a, x.b) || 0), 0) : wdays(t.a, t.b)
+  CYC.set(t.id, v)
+  return v
+}
+function range(){
+  const n = new Date(), o = P.off
+  if (P.m === 'day') { const d = addD(TD(), o); return [d, d] }
+  if (P.m === 'week') {
+    const down = (n.getDay() + 6) % 7
+    const a = iso(new Date(n.getFullYear(), n.getMonth(), n.getDate() - down + 7 * o))
+    return [a, addD(a, 6)]
+  }
+  if (P.m === 'month') {
+    const a = iso(new Date(n.getFullYear(), n.getMonth() + o, 1))
+    return [a, iso(new Date(n.getFullYear(), n.getMonth() + o + 1, 0))]
+  }
+  if (P.m === 'quarter') {
+    const q = Math.floor(n.getMonth() / 3) * 3 + o * 3
+    return [iso(new Date(n.getFullYear(), q, 1)), iso(new Date(n.getFullYear(), q + 3, 0))]
+  }
+  if (P.m === 'year') {
+    const y = n.getFullYear() + o
+    return [y + '-01-01', y + '-12-31']
+  }
+  return ['0000-01-01', '9999-12-31']
+}
+function lab(){
+  const [a, b] = range()
+  if (P.m === 'day') return a
+  if (P.m === 'week') return a.slice(5) + ' ~ ' + b.slice(5)
+  if (P.m === 'month') return a.slice(0, 7)
+  if (P.m === 'quarter') return a.slice(0, 7) + ' ~ ' + b.slice(0, 7)
+  if (P.m === 'year') return a.slice(0, 4) + ' 年'
+  return '全部时间'
+}
+function extent(){
+  const ds = B.map(t => t.b || t.a).filter(Boolean).sort()
+  return ds.length ? [ds[0], ds[ds.length - 1]] : ['2024-01-01', TD()]
+}
+
+/* ---------- 筛选 ---------- */
+function deHas(t, d){
+  return (t.de || '').split(',').map(x => x.trim()).includes(d)
+}
+function slice(){
+  const [a, b] = range()
+  const q = (P.q || '').trim().toLowerCase()
+  const okQ = t => !q || [t.t, t.r, t.de, t.ty, t.d].join(' ').toLowerCase().includes(q)
+  const okDept = t => !P.dept || G(t.d) === P.dept
+  const okSt = t => !P.st || t.s === P.st
+  const inP = t => {
+    const e = t.b || t.a
+    if (!e) return P.m === 'all'
+    if (P.m === 'all') return true
+    if (P.m === 'day') return (t.a || e) <= a && a <= e
+    return e >= a && e <= b
+  }
+  const preWho = B.filter(inP).filter(okDept).filter(okQ).filter(okSt)
+  const view = preWho.filter(t => !P.who || deHas(t, P.who))
+  const noPeriod = B.filter(okDept).filter(okQ).filter(t => !P.who || deHas(t, P.who))
+  return {a, b, view, preWho, noPeriod}
+}
+function statusKeys(){
+  const set = new Set(B.map(t => t.s))
+  const known = ST_ALL.filter(s => set.has(s))
+  const extra = Array.from(set).filter(s => ST_ALL.indexOf(s) < 0).sort()
+  return known.concat(extra)
+}
+function designerList(){
+  const cnt = new Map()
+  B.forEach(t => {
+    (t.de || '').split(',').map(x => x.trim()).filter(Boolean).forEach(x => {
+      if (/多人/.test(x)) return
+      cnt.set(x, (cnt.get(x) || 0) + 1)
+    })
+  })
+  return Array.from(cnt.entries()).sort((a, b) => b[1] - a[1]).map(x => x[0])
+}
+function deptList(){
+  return Array.from(new Set(B.map(t => G(t.d)))).sort((a, b) => a.localeCompare(b, 'zh-CN'))
+}
+function groupBy(list, fn){
+  const m = new Map()
+  list.forEach(x => { const k = fn(x); m.set(k, (m.get(k) || 0) + 1) })
+  return Array.from(m.entries()).sort((a, b) => b[1] - a[1])
+}
+
+/* ---------- 项目明细排序 ---------- */
+const SORT_FIELD = {
+  de: t => (t.de || '').split(',')[0].trim() || '未分配',
+  dp: t => G(t.d),
+  ty: t => typeFirst(t),
+  tm: t => t.b || t.a || '9999-99-99'
+}
+function sortRows(list){
+  const arr = list.slice()
+  if (!P.sk || !SORT_FIELD[P.sk]) return arr.sort((a, b) => (si(a.s) - si(b.s)) || (b.b || '').localeCompare(a.b || ''))
+  const fn = SORT_FIELD[P.sk], d = P.sd
+  return arr.sort((a, b) => {
+    const c = String(fn(a)).localeCompare(String(fn(b)), 'zh-CN')
+    if (c) return c * d
+    return (si(a.s) - si(b.s)) || String(a.t).localeCompare(String(b.t), 'zh-CN')
+  })
+}
+function sortTh(key, label){
+  const on = P.sk === key
+  return '<th class="sk' + (on ? ' on' : '') + '" data-sk="' + key + '" title="点击按「' + esc(label) + '」排序">' + esc(label) + '<i>' + (on ? (P.sd > 0 ? '▲' : '▼') : '↕') + '</i></th>'
+}
+
+/* ---------- 统计 / 风险 ---------- */
+function stat(list){
+  const c = list.map(cyc).filter(v => v != null)
+  const dn = list.filter(isDone).length
+  return {
+    n: list.length, dn,
+    rate: list.length ? Math.round(dn / list.length * 100) : 0,
+    op: list.filter(open_).length,
+    cy: c.length ? (c.reduce((a, b) => a + b, 0) / c.length).toFixed(1) : '—',
+    fin: list.reduce((s, t) => s + (+t.n || 0), 0)
+  }
+}
+function dueOf(t){
+  const st = t.stages || []
+  const nx = st.map((s, i) => ({s, i})).filter(x => x.s.b && !x.s.d).sort((p, q) => (p.s.b < q.s.b ? -1 : p.s.b > q.s.b ? 1 : p.i - q.i))[0]
+  if (nx) return {end: nx.s.b, label: nx.s.l || ('阶段' + (nx.i + 1))}
+  return t.b ? {end: t.b, label: ''} : null
+}
+function riskOf(t){
+  if (!warn_(t)) return null
+  const du = dueOf(t)
+  if (!du) return null
+  const h = (new Date(du.end + 'T18:00') - Date.now()) / 36e5
+  if (isNaN(h)) return null
+  const lead = S.lead && S.lead.length ? S.lead : [72, 48, 24, 12]
+  const near = lead.filter(x => h <= x)
+  if (h >= 0 && !near.length) return null
+  return {t, h, end: du.end, label: du.label, over: h < 0, lv: h < 0 ? 0 : Math.min.apply(null, near)}
+}
+function riskList(){
+  return B.filter(t => !P.dept || G(t.d) === P.dept)
+    .filter(t => !P.who || deHas(t, P.who))
+    .map(t => riskOf(t)).filter(Boolean)
+    .sort((a, b) => a.h - b.h)
+}
+function riskText(r){
+  if (r.over) {
+    const days = Math.abs(r.h) / 24
+    return '逾期 ' + (days >= 1 ? Math.round(days) + ' 天' : Math.round(Math.abs(r.h)) + ' 小时')
+  }
+  return r.h < 24 ? '剩 ' + Math.round(r.h) + ' 小时' : '剩 ' + Math.round(r.h / 24) + ' 天'
+}
+
+/* ---------- 刷新 / 实时同步 ---------- */
+async function reloadData(){
+  try { await loadTasks(); S.err = '' }
+  catch (e) { S.err = '数据读取失败：' + ((e && e.message) ? e.message : e) }
+  S.loading = false
+  S.updated = new Date()
+  render()
+}
+let rtTimer = null
+function subscribe(){
+  if (!sb) { S.sync = 'poll'; return }
+  try {
+    sb.channel('see_readonly')
+      .on('postgres_changes', {event:'*', schema:'public', table:'tasks'}, () => {
+        S.sync = 'live'
+        clearTimeout(rtTimer)
+        rtTimer = setTimeout(() => reloadData(), 2500)
+      })
+      .subscribe(st => {
+        S.sync = (st === 'SUBSCRIBED') ? 'live' : (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') ? 'poll' : S.sync
+        syncBadge()
+      })
+  } catch (e) { S.sync = 'poll' }
+}
+function syncBadge(){
+  const d = $('#liveD'), t = $('#syncT')
+  if (!d || !t) return
+  const live = S.sync === 'live'
+  d.className = 'live' + (live ? '' : ' off')
+  t.textContent = live ? '实时同步' : '定时刷新'
+}
+async function boot(){
+  S.loading = true; S.err = ''; render()
+  await loadSettings()
+  await reloadData()
+  subscribe()
+  setInterval(() => { if (!document.hidden) reloadData() }, 300000)
+}
+
+/* ---------- 启动（无需登录，直接进入） ---------- */
+setTimeout(boot, 0)
+
+/* ---------- 渲染小件 ---------- */
+const MUT = '#8492a8'
+const TIP = {backgroundColor:'#fff',borderColor:'#e8edf6',borderWidth:1,padding:[8,10],textStyle:{color:'#42506b',fontSize:13},extraCssText:'border-radius:10px;box-shadow:0 12px 30px -12px rgba(15,27,51,.35)'}
+const PALETTE = ['#2f6bff','#7a5cff','#0ea5b7','#e8981f','#12a05e','#dd4b3e','#8b5cf6','#0f8f8c']
+function hueOf(name){ let h = 0; const s = String(name); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return PALETTE[h % PALETTE.length] }
+const pill = s => '<span class="pill" style="color:' + stColor(s) + ';background:' + alpha(stColor(s), .1) + ';border:1px solid ' + alpha(stColor(s), .22) + '">' + esc(s) + '</span>'
+const progCell = t => { const p = Math.round(clamp(t.p, 0, 1) * 100); return '<div class="prog"><div class="pg"><i style="width:' + p + '%;background:' + stColor(t.s) + '"></i></div><span class="pgp num">' + p + '%</span></div>' }
+function typeTags(ty){
+  const a = (ty || '').split(',').map(x => x.trim()).filter(Boolean)
+  if (!a.length) return '<span class="tag">未分类</span>'
+  return a.slice(0, 2).map(x => '<span class="tag">' + esc(x) + '</span>').join('') + (a.length > 2 ? '<span class="tag">+' + (a.length - 2) + '</span>' : '')
+}
+const kcard = (label, val, sub, color) => '<div class="card kcard"><div class="klab"><i style="background:' + color + '"></i>' + label + '</div><div class="kval num" style="color:' + color + '">' + val + '</div><div class="ksub">' + sub + '</div></div>'
+function pager(key, page, pages, total){
+  if (pages <= 1) return ''
+  return '<div class="pager"><button data-pg="' + key + '" data-page="' + (page - 1) + '"' + (page <= 0 ? ' disabled' : '') + '>上一页</button>' +
+    '<span>第 ' + (page + 1) + ' / ' + pages + ' 页 · 共 ' + fmt(total) + ' 条</span>' +
+    '<button data-pg="' + key + '" data-page="' + (page + 1) + '"' + (page >= pages - 1 ? ' disabled' : '') + '>下一页</button></div>'
+}
+function typeCounts(list){
+  const m = new Map()
+  list.forEach(t => {
+    const arr = (t.ty || '未分类').split(',').map(x => x.trim()).filter(Boolean)
+    ;(arr.length ? arr : ['未分类']).forEach(x => m.set(x, (m.get(x) || 0) + 1))
+  })
+  return Array.from(m.entries()).sort((a, b) => b[1] - a[1])
+}
+function designerStats(list){
+  const map = new Map()
+  list.forEach(t => {
+    ;(t.de || '').split(',').map(x => x.trim()).filter(Boolean).forEach(d => {
+      if (/多人/.test(d)) return
+      if (!map.has(d)) map.set(d, {name:d, n:0, dn:0, op:0, fin:0, cy:[], types:new Map(), status:new Map()})
+      const o = map.get(d)
+      o.n++
+      if (isDone(t)) o.dn++
+      if (open_(t)) o.op++
+      o.fin += (+t.n || 0)
+      o.status.set(t.s, (o.status.get(t.s) || 0) + 1)
+      const c = cyc(t); if (c != null) o.cy.push(c)
+      const ty = typeFirst(t); o.types.set(ty, (o.types.get(ty) || 0) + 1)
+    })
+  })
+  return map
+}
+
+/* ---------- 通用工具栏 ---------- */
+function toolbar(){
+  const sts = statusKeys()
+  const chips = '<button class="chip ' + (P.st ? '' : 'on') + '" data-st="" style="' + (P.st ? '' : 'background:var(--brand)') + '">全部</button>' +
+    sts.map(s => '<button class="chip ' + (P.st === s ? 'on' : '') + '" data-st="' + esc(s) + '" style="' + (P.st === s ? 'background:' + stColor(s) : '') + '">' + esc(s) + '</button>').join('')
+  const depts = deptList(), dss = designerList()
+  const any = P.st || P.dept || P.who || P.q
+  return '<div class="toolbar"><div class="chips">' + chips + '</div>' +
+    '<select class="sel" id="dept"><option value="">全部事业部</option>' + depts.map(d => '<option value="' + esc(d) + '"' + (P.dept === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select>' +
+    '<select class="sel" id="who"><option value="">全部设计师</option>' + dss.map(d => '<option value="' + esc(d) + '"' + (P.who === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select>' +
+    '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="搜索项目 / 需求人 / 设计师" value="' + esc(P.q) + '"></div>' +
+    (any ? '<button class="clear" id="clr">清除筛选</button>' : '') + '</div>'
+}
+
+/* ---------- 总览 ---------- */
+function viewOverview(cur){
+  const l = cur.view
+  const s = stat(l)
+  const risks = riskList()
+  const over = risks.filter(r => r.over).length
+  const near = risks.length - over
+  const stRows = groupBy(l, t => t.s).sort((a, b) => si(a[0]) - si(b[0]))
+  const typeRows = typeCounts(l).slice(0, 9)
+  const deptRows = groupBy(l, t => G(t.d)).slice(0, 9)
+  const stLegend = stRows.map(([k, v]) => '<span class="lg"><b style="background:' + stColor(k) + '"></b>' + esc(k) + ' <span>' + fmt(v) + ' 项 · ' + (l.length ? Math.round(v / l.length * 100) : 0) + '%</span></span>').join('')
+  const deptH = Math.max(170, deptRows.length * 30 + 8)
+  const typeH = Math.max(170, typeRows.length * 30 + 8)
+  const riskHTML = risks.slice(0, 30).map(r => {
+    const c = r.over ? '#dd4b3e' : '#e8981f'
+    return '<button class="rrow" data-id="' + esc(r.t.id) + '"><span class="rdot" style="background:' + c + '"></span><div style="flex:1;min-width:0"><div class="rname" style="flex:none">' + esc(r.t.t) + '</div><div style="font-size:10px;color:#a2aec2;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.t.de || '—') + ' · 截止 ' + r.end + '</div></div><span class="rtag" style="background:' + (r.over ? '#fdeceb' : '#fff5e6') + ';color:' + (r.over ? '#c0392b' : '#b9770c') + '">' + riskText(r) + '</span></button>'
+  }).join('')
+  const f = sortRows(l)
+  const pages = Math.max(1, Math.ceil(f.length / 15))
+  const page = Math.min(P.page, pages - 1)
+  const rows = f.slice(page * 15, page * 15 + 15).map(t => '<tr data-id="' + esc(t.id) + '"><td class="tname">' + esc(t.t) + '</td><td>' + esc(t.de || '—') + '</td><td>' + esc(G(t.d)) + '</td><td>' + typeTags(t.ty) + '</td><td>' + pill(t.s) + '</td><td class="num">' + (t.b || '—') + '</td><td class="num">' + (cyc(t) == null ? '—' : cyc(t)) + '</td><td>' + progCell(t) + '</td><td class="num">' + (t.n == null ? '—' : t.n) + '</td></tr>').join('')
+  return toolbar() +
+    '<div class="kpi">' +
+      kcard('任务总数', fmt(s.n), lab() + ' · 当前筛选', 'var(--ink)') +
+      kcard('完成率', s.rate + '<small>%</small>', '已完成 ' + fmt(s.dn) + ' / ' + fmt(s.n) + ' 项', 'var(--ok)') +
+      kcard('进行中 / 待办', fmt(s.op), '在建与待启动项目', 'var(--brand)') +
+      kcard('当前风险', fmt(risks.length), '逾期 ' + over + ' · 临期 ' + near, risks.length ? (over ? 'var(--bad)' : 'var(--warn)') : 'var(--ink2)') +
+      kcard('定稿数量', fmt(s.fin), s.n ? '平均 ' + (s.fin / s.n).toFixed(1) + ' 件 / 项' : '暂无数据', 'var(--brand2)') +
+      kcard('平均周期', s.cy + '<small> 天</small>', '按工作日计算', 'var(--ink2)') +
+    '</div>' +
+    '<div class="grid ga">' +
+      '<div class="card"><div class="ch"><i class="dot"></i><h3>任务量走势</h3><span class="hint" id="trHint"></span></div><div id="cTrend" style="height:260px"></div></div>' +
+      '<div class="card"><div class="ch"><i class="dot" style="background:#12a05e"></i><h3>完成状态</h3><span class="hint">共 ' + fmt(s.n) + ' 项</span></div><div id="cStatus" style="height:196px"></div><div class="legend">' + stLegend + '</div></div>' +
+    '</div>' +
+    '<div class="grid gb">' +
+      '<div class="card"><div class="ch"><i class="dot"></i><h3>事业部任务分布</h3><span class="hint">含子部门合并</span></div><div id="cDept" style="height:' + deptH + 'px"></div></div>' +
+      '<div class="card"><div class="ch"><i class="dot" style="background:#7a5cff"></i><h3>设计类型</h3><span class="hint">Top ' + typeRows.length + '</span></div><div id="cType" style="height:' + typeH + 'px"></div></div>' +
+    '</div>' +
+    '<div class="grid gc">' +
+      '<div class="card"><div class="ch"><i class="dot" style="background:#0ea5b7"></i><h3>设计师工作量</h3><span class="hint">按状态堆叠</span></div><div id="cWho" style="height:' + Math.max(180, 6 * 34 + 26) + 'px"></div><div class="legend" id="whoLegend"></div></div>' +
+      '<div class="card"><div class="ch"><i class="dot" style="background:#dd4b3e"></i><h3>当前风险</h3><span class="hint">逾期 ' + over + ' · 临期 ' + near + '</span></div><div class="riskbox">' + (riskHTML || '<div class="empty">当前没有逾期或临近截止的任务</div>') + '</div></div>' +
+    '</div>' +
+    '<div class="card"><div class="ch"><i class="dot"></i><h3>项目明细</h3><span class="hint">共 ' + fmt(f.length) + ' 项 · 点击表头排序，点击行查看详情</span></div><div class="tw"><table><tr><th>项目名称</th>' + sortTh('de', '设计师') + sortTh('dp', '事业部 / 部门') + sortTh('ty', '设计类型') + '<th>状态</th>' + sortTh('tm', '计划完成') + '<th>周期</th><th>进度</th><th>定稿</th></tr>' + (rows || '<tr><td colspan="9"><div class="empty">该时间段暂无任务</div></td></tr>') + '</table></div>' + pager('main', page, pages, f.length) + '</div>'
+}
+
+/* ---------- 趋势 ---------- */
+function bucketsFor(a, b){
+  const days = Math.max(1, ddiff(a, b) + 1)
+  const arr = []
+  if (days <= 31) {
+    for (let i = 0; i < days; i++) { const s = addD(a, i); arr.push({s, e:s, label:s.slice(5)}) }
+  } else if (days <= 130) {
+    const down = (new Date(a + 'T00:00').getDay() + 6) % 7
+    let s = addD(a, -down)
+    while (s <= b) { arr.push({s, e:addD(s, 6), label:s.slice(5)}); s = addD(s, 7) }
+  } else {
+    let y = +a.slice(0, 4), m = +a.slice(5, 7) - 1
+    let s = iso(new Date(y, m, 1))
+    const multi = a.slice(0, 4) !== b.slice(0, 4)
+    while (s <= b) {
+      arr.push({s, e:iso(new Date(y, m + 1, 0)), label: multi ? s.slice(2, 7).replace('-', '.') : (m + 1) + '月'})
+      m++; if (m > 11) { m = 0; y++ }
+      s = iso(new Date(y, m, 1))
+    }
+  }
+  return arr
+}
+function trendFor(list, a, b){
+  const bk = bucketsFor(a, b)
+  const counts = bk.map(() => 0), done = bk.map(() => 0)
+  list.forEach(t => {
+    const d = t.b || t.a
+    for (let i = 0; i < bk.length; i++) {
+      if (d >= bk[i].s && d <= bk[i].e) { counts[i]++; if (isDone(t)) done[i]++; return }
+    }
+  })
+  return {bk, counts, done}
+}
+function trendScope(cur){
+  let a = cur.a, b = cur.b, list = cur.view
+  if (P.m === 'all') { const e = extent(); a = e[0]; b = e[1] }
+  if (P.m === 'day') {
+    const down = (new Date(a + 'T00:00').getDay() + 6) % 7
+    a = addD(a, -down); b = addD(a, 6)
+    list = cur.noPeriod.filter(t => !P.st || t.s === P.st)
+  }
+  return {a, b, list, tr:trendFor(list, a, b)}
+}
+
+/* ---------- 排期 / 甘特 ---------- */
+function viewSchedule(cur){
+  if (P.m === 'day') return toolbar() + todayBoard(cur)
+  return toolbar() + ganttCard(cur) + pendingTable(cur)
+}
+function todayBoard(cur){
+  const td = TD()
+  const list = cur.view.filter(t => { const s = t.a || t.b, e = t.b || t.a; return s <= td && td <= e && (open_(t) || t.b === td) })
+  const des = new Map()
+  list.forEach(t => {
+    const k = (t.de || '—').split(',')[0].trim() || '未分配'
+    if (!des.has(k)) des.set(k, [])
+    des.get(k).push(t)
+  })
+  const groups = Array.from(des.entries()).sort((a, b) => b[1].length - a[1].length)
+  const dueToday = list.filter(t => t.b === td).length
+  const startToday = list.filter(t => t.a === td).length
+  const overdue = list.filter(t => t.b && t.b < td && open_(t)).length
+  const cards = groups.map(([name, arr]) => {
+    arr.sort((a, b) => (a.b || '').localeCompare(b.b || ''))
+    return '<div class="card tcard"><div class="tchead"><b>' + esc(name) + '</b><span>' + arr.length + ' 项</span></div>' +
+      arr.slice(0, 7).map(t => '<button class="trow" data-id="' + esc(t.id) + '"><div class="tline"><b>' + esc(t.t) + '</b>' + pill(t.s) + '</div><div class="tmeta"><span class="tm">' + esc(G(t.d)) + ' · ' + (t.a || '?') + ' → ' + (t.b || '?') + ' · ' + Math.round(t.p * 100) + '%</span>' +
+        (t.a === td ? '<span class="tbadge">今日开始</span>' : '') + (t.b === td ? '<span class="tbadge">今日截止</span>' : '') + (t.b && t.b < td && open_(t) ? '<span class="tbadge" style="background:#fdeceb;color:#c0392b">已逾期</span>' : '') + '</div></button>').join('') +
+      (arr.length > 7 ? '<div class="empty" style="padding:10px 4px 6px;text-align:left">还有 ' + (arr.length - 7) + ' 项未展示</div>' : '') + '</div>'
+  }).join('')
+  return '<div class="card" style="margin-bottom:16px;padding:14px 18px;display:flex;gap:18px;flex-wrap:wrap;align-items:center">' +
+    '<b style="font-size:13px">今日 · ' + td + '</b>' +
+    '<span class="sync">在建 ' + list.length + ' 项</span><span class="sync">今日开始 ' + startToday + '</span><span class="sync">今日截止 ' + dueToday + '</span>' + (overdue ? '<span class="sync" style="color:#c0392b">已逾期 ' + overdue + '</span>' : '') +
+    '<span class="sync" style="margin-left:auto">' + groups.length + ' 位设计师有在办事项</span></div>' +
+    (cards ? '<div class="tgrid">' + cards + '</div>' : '<div class="card"><div class="empty">今天没有在办任务</div></div>')
+}
+function ganttCard(cur){
+  const span = P.m === 'all' ? extent() : [cur.a, cur.b]
+  const a = span[0], b = span[1]
+  const days = Math.max(1, ddiff(a, b) + 1)
+  const vw = (document.getElementById('view') ? document.getElementById('view').clientWidth : window.innerWidth) - 40
+  const avail = Math.max(620, vw - 320)
+  const minPx = days <= 31 ? 12 : days <= 130 ? 4.5 : days <= 420 ? 2.2 : 1.4
+  const px = Math.max(minPx, avail / days)
+  const W = Math.round(days * px)
+  const base = cur.view.filter(t => P.gdone || open_(t))
+  const list = base.filter(t => { const s = t.a || t.b, e = t.b || t.a; return s <= b && e >= a }).sort((x, y) => (x.a || '').localeCompare(y.a || ''))
+  const cap = 260
+  const shown = list.slice(0, cap)
+  const groupMap = new Map()
+  shown.forEach(t => {
+    const k = (t.de || '—').split(',')[0].trim() || '未分配'
+    if (!groupMap.has(k)) groupMap.set(k, [])
+    groupMap.get(k).push(t)
+  })
+  const groups = Array.from(groupMap.entries()).sort((x, y) => y[1].length - x[1].length)
+  const step = days <= 10 ? 1 : days <= 45 ? 7 : days <= 130 ? 14 : days <= 420 ? 30 : 60
+  let ticks = '', lines = ''
+  for (let i = 0; i <= days; i += step) {
+    const d = addD(a, i), x = Math.round(i * px)
+    const label = days <= 420 ? d.slice(5) : d.slice(0, 7)
+    ticks += '<div class="gtk" style="left:' + (i === 0 ? 17 : x) + 'px">' + label + '</div>'
+    lines += '<div style="position:absolute;top:36px;bottom:0;left:' + (320 + x) + 'px;border-left:1px solid #f6f9fd;pointer-events:none;z-index:1"></div>'
+  }
+  let body = ''
+  groups.forEach(([who, arr]) => {
+    const openN = arr.filter(open_).length, doneN = arr.filter(isDone).length
+    body += '<div class="ghead" style="width:' + (320 + W) + 'px"><div class="ghn">' + esc(who) + '<em>' + arr.length + ' 项 · 在建 ' + openN + ' · 完成 ' + doneN + '</em></div><div class="ghbar"></div></div>'
+    arr.forEach(t => {
+      const s0 = t.a || t.b, e1 = t.b || t.a
+      const cs = Math.max(0, ddiff(a, s0)), ce = Math.min(days - 1, ddiff(a, e1))
+      const left = Math.round(cs * px), w = Math.max(5, Math.round((ce - cs + 1) * px - 2))
+      const pct = Math.round(clamp(t.p, 0, 1) * 100)
+      const c = stColor(t.s)
+      const title = t.t + '｜' + (t.de || '—') + '｜' + (t.a || '?') + ' → ' + (t.b || '?') + '｜' + t.s + ' ' + pct + '%'
+      body += '<div class="grow" data-id="' + esc(t.id) + '" style="width:' + (320 + W) + 'px"><div class="gname"><span class="gdot" style="background:' + c + '"></span><span class="gnt">' + esc(t.t) + '</span><span class="gpc">' + pct + '%</span></div><div class="gtrack" style="width:' + W + 'px"><div class="gbar" title="' + esc(title) + '" style="left:' + left + 'px;width:' + w + 'px;background:' + alpha(c, .17) + ';z-index:2"><i style="width:' + pct + '%;background:' + c + '"></i>' + (w > 96 ? '<em style="color:' + (pct > 46 ? '#fff' : c) + '">' + esc(cut(t.t, 11)) + '</em>' : '') + '</div></div></div>'
+    })
+  })
+  const today = TD()
+  const tpos = (today >= a && today <= b) ? Math.round(ddiff(a, today) * px) : -1
+  return '<div class="card" style="margin-bottom:16px"><div class="ch"><i class="dot" style="background:#0ea5b7"></i><h3>工作排期时间轴</h3><span class="hint">' + a + ' ~ ' + b + ' · ' + list.length + ' 项' + (list.length > cap ? '（仅显示前 ' + cap + ' 项）' : '') + '</span>' +
+    '<button class="chip ' + (P.gdone ? 'on' : '') + '" data-gdone="1" style="margin-left:8px;' + (P.gdone ? 'background:var(--brand)' : '') + '">含已完成</button></div>' +
+    '<div class="gantt"><div class="ginner" style="width:' + (320 + W) + 'px"><div class="gthead"><div class="gnh">设计师 / 项目</div><div class="gth" style="width:' + W + 'px">' + ticks + '</div></div>' +
+    (body || '<div class="empty">该时间段暂无排期</div>') + lines + (tpos >= 0 ? '<div class="gnow" style="left:' + (320 + tpos) + 'px"><b>今天</b></div>' : '') +
+    '</div></div><div class="sync" style="margin-top:9px">提示：点击任意条目查看任务详情；按 ◀ ▶ 可切换上一个 / 下一个时间段。</div></div>'
+}
+function pendingTable(cur){
+  const l = cur.view.filter(open_).sort((a, b) => (a.b || '').localeCompare(b.b || ''))
+  const rows = l.slice(0, 60).map(t => '<tr data-id="' + esc(t.id) + '"><td>' + esc(t.de || '—') + '</td><td class="tname">' + esc(t.t) + '</td><td>' + esc(G(t.d)) + '</td><td class="num">' + (t.b || '—') + '</td><td>' + pill(t.s) + '</td><td>' + progCell(t) + '</td></tr>').join('')
+  return '<div class="card"><div class="ch"><i class="dot" style="background:#2f6bff"></i><h3>本时段在建任务</h3><span class="hint">共 ' + l.length + ' 项' + (l.length > 60 ? ' · 仅列前 60 项' : '') + '</span></div><div class="tw"><table><tr><th>设计师</th><th>项目名称</th><th>事业部 / 部门</th><th>计划完成</th><th>状态</th><th>进度</th></tr>' + (rows || '<tr><td colspan="6"><div class="empty">该时间段没有在建任务</div></td></tr>') + '</table></div></div>'
+}
+
+/* ---------- 结构树 ---------- */
+function treeData(list){
+  const root = {name:'内容创意组', short:'内容创意组', value:list.length, itemStyle:{color:'#2f6bff'}, children:[]}
+  groupBy(list, t => G(t.d)).forEach(([dept, cnt]) => {
+    const dn = {name:dept, short:dept, value:cnt, itemStyle:{color:'#3f7bff'}, children:[]}
+    groupBy(list.filter(t => G(t.d) === dept), t => (t.de || '').split(',')[0].trim() || '未分配').forEach(([who, num]) => {
+      const tasks = list.filter(t => G(t.d) === dept && ((t.de || '').split(',')[0].trim() || '未分配') === who).sort((x, y) => (y.b || '').localeCompare(x.b || ''))
+      const top = tasks.slice(0, 5)
+      const node = {
+        name: who, short: who + ' · ' + num, value: num,
+        itemStyle: {color: hueOf(who)},
+        children: top.map(t => ({name:t.t, short:cut(t.t, 15), value:1, tid:t.id, itemStyle:{color:stColor(t.s)}}))
+      }
+      if (tasks.length > top.length) node.children.push({name:'其余 ' + (tasks.length - top.length) + ' 项', short:'其余 ' + (tasks.length - top.length) + ' 项', value:tasks.length - top.length, itemStyle:{color:'#c5cedd'}})
+      dn.children.push(node)
+    })
+    root.children.push(dn)
+  })
+  return root
+}
+function countLeaves(n){ return n.children && n.children.length ? n.children.reduce((s, c) => s + countLeaves(c), 0) : 1 }
+function viewTree(cur){
+  const root = treeData(cur.view)
+  const leaves = countLeaves(root)
+  const h = Math.max(540, Math.min(900, leaves * 22 + 150))
+  return toolbar() +
+    '<div class="card"><div class="ch"><i class="dot"></i><h3>组织与项目结构树</h3><span class="hint">事业部 → 设计师 → 项目 · 可拖拽 / 滚轮缩放，点击项目查看详情</span></div><div id="cTree" style="height:' + h + 'px"></div></div>' +
+    '<div class="card" style="margin-top:16px"><div class="ch"><i class="dot" style="background:#7a5cff"></i><h3>事业部 × 设计类型构成</h3><span class="hint">面积越大，任务越多</span></div><div id="cTreeMap" style="height:460px"></div></div>'
+}
+
+/* ---------- 设计师 ---------- */
+function viewDesigners(cur){
+  const pre = cur.preWho
+  const all = designerList()
+  const risks = riskList()
+  const map = designerStats(pre)
+  const cards = all.map(name => {
+    const o = map.get(name) || {name, n:0, dn:0, op:0, fin:0, cy:[], types:new Map(), status:new Map()}
+    const rate = o.n ? Math.round(o.dn / o.n * 100) : 0
+    const avg = o.cy.length ? (o.cy.reduce((a, b) => a + b, 0) / o.cy.length).toFixed(1) : '—'
+    const rn = risks.filter(r => deHas(r.t, name)).length
+    const top = Array.from(o.types.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2)
+    const segs = Array.from(o.status.entries()).sort((a, b) => si(a[0]) - si(b[0])).map(([k, v]) => '<i style="width:' + (o.n ? v / o.n * 100 : 0) + '%;background:' + stColor(k) + '"></i>').join('')
+    return '<button class="dcard ' + (P.who === name ? 'on' : '') + '" data-dcard="' + esc(name) + '"><div class="dhead"><div style="min-width:0"><b>' + esc(name) + '</b><span class="dm">' + o.n + ' 项 · 平均 ' + avg + ' 天</span></div><div class="ring" style="background:conic-gradient(' + (rate >= 80 ? '#12a05e' : rate >= 50 ? '#2f6bff' : '#e8981f') + ' ' + rate + '%, #eef3fb ' + rate + '% 100%)"><span>' + rate + '%</span></div></div>' +
+      '<div class="dbar">' + segs + '</div><div class="dstats"><div class="dstat"><b class="num">' + o.op + '</b><span>在建</span></div><div class="dstat"><b class="num">' + fmt(o.fin) + '</b><span>定稿</span></div><div class="dstat"><b class="num" style="color:' + (rn ? '#dd4b3e' : 'inherit') + '">' + rn + '</b><span>风险</span></div></div>' +
+      (top.length ? '<div style="margin-top:9px">' + top.map(([k]) => '<span class="tag">' + esc(k) + '</span>').join('') + '</div>' : '') + '</button>'
+  }).join('')
+
+  let detail = ''
+  if (P.who) {
+    const l = pre.filter(t => deHas(t, P.who))
+    const st = stat(l)
+    const myRisks = riskList().filter(r => deHas(r.t, P.who))
+    const f = l.slice().sort((a, b) => (si(a.s) - si(b.s)) || (b.b || '').localeCompare(a.b || ''))
+    const pages = Math.max(1, Math.ceil(f.length / 12))
+    const page = Math.min(P.dpage, pages - 1)
+    const rows = f.slice(page * 12, page * 12 + 12).map(t => '<tr data-id="' + esc(t.id) + '"><td class="tname">' + esc(t.t) + '</td><td>' + typeTags(t.ty) + '</td><td>' + pill(t.s) + '</td><td class="num">' + (t.b || '—') + '</td><td class="num">' + (cyc(t) == null ? '—' : cyc(t)) + '</td><td>' + progCell(t) + '</td><td class="num">' + (t.n == null ? '—' : t.n) + '</td></tr>').join('')
+    detail = '<div class="card" style="margin-bottom:16px"><div class="dtop"><div><h2>' + esc(P.who) + '</h2><p>' + lab() + ' · 共 ' + st.n + ' 项任务 · 完成 ' + st.dn + ' 项（' + st.rate + '%） · 在建 ' + st.op + ' 项 · 定稿 ' + fmt(st.fin) + ' 件 · 平均周期 ' + st.cy + ' 天</p></div><button class="back" id="clearWho" style="margin-left:auto">查看全部设计师</button></div>' +
+      '<div class="grid gb" style="margin-bottom:0"><div style="border:1px solid #f1f5fb;border-radius:12px;padding:12px 14px"><div class="ch" style="margin-bottom:6px"><h3 style="font-size:12.5px">设计类型</h3></div><div id="cDType" style="height:200px"></div></div><div style="border:1px solid #f1f5fb;border-radius:12px;padding:12px 14px"><div class="ch" style="margin-bottom:6px"><h3 style="font-size:12.5px">任务量走势</h3><span class="hint" id="dtrHint"></span></div><div id="cDTrend" style="height:200px"></div></div></div>' +
+      (myRisks.length ? '<div style="margin-top:12px"><div class="sync" style="color:#c0392b">当前风险 ' + myRisks.length + ' 项</div><div class="riskbox" style="max-height:none">' + myRisks.map(r => '<button class="rrow" data-id="' + esc(r.t.id) + '"><span class="rdot" style="background:' + (r.over ? '#dd4b3e' : '#e8981f') + '"></span><div style="flex:1;min-width:0"><div class="rname" style="flex:none">' + esc(r.t.t) + '</div><div style="font-size:10px;color:#a2aec2;margin-top:1px">截止 ' + r.end + (r.label ? ' · ' + esc(r.label) : '') + '</div></div><span class="rtag" style="background:' + (r.over ? '#fdeceb' : '#fff5e6') + ';color:' + (r.over ? '#c0392b' : '#b9770c') + '">' + riskText(r) + '</span></button>').join('') + '</div></div>' : '') +
+      '</div>' +
+      '<div class="card"><div class="ch"><i class="dot"></i><h3>' + esc(P.who) + ' 的工作内容</h3><span class="hint">共 ' + f.length + ' 项 · 点击查看详情</span></div><div class="tw"><table><tr><th>项目名称</th><th>设计类型</th><th>状态</th><th>计划完成</th><th>周期</th><th>进度</th><th>定稿</th></tr>' + (rows || '<tr><td colspan="7"><div class="empty">该时间段暂无任务</div></td></tr>') + '</table></div>' + pager('d', page, pages, f.length) + '</div>'
+  }
+  const compare = P.who ? '' :
+    '<div class="card" style="margin-bottom:16px"><div class="ch"><i class="dot" style="background:#0ea5b7"></i><h3>设计师工作量对比</h3><span class="hint">按任务状态堆叠</span></div><div id="cWhoStack" style="height:' + Math.max(180, all.length * 34 + 24) + 'px"></div><div class="legend" id="whoStackLegend"></div></div>' +
+    '<div class="card"><div class="ch"><i class="dot"></i><h3>设计师统计</h3><span class="hint">点击一行查看该设计师详情</span></div><div class="tw"><table><tr><th>设计师</th><th>任务</th><th>完成</th><th>完成率</th><th>平均周期</th><th>定稿</th><th>在建</th><th>风险</th><th>主力类型</th></tr>' +
+      all.map(name => {
+        const o = map.get(name) || {n:0, dn:0, op:0, fin:0, cy:[], types:new Map()}
+        const rate = o.n ? Math.round(o.dn / o.n * 100) : 0
+        const avg = o.cy.length ? (o.cy.reduce((a, b) => a + b, 0) / o.cy.length).toFixed(1) : '—'
+        const rn = risks.filter(r => deHas(r.t, name)).length
+        const top = Array.from(o.types.entries()).sort((a, b) => b[1] - a[1])[0]
+        return '<tr data-drow="' + esc(name) + '"><td style="color:var(--ink);font-weight:500">' + esc(name) + '</td><td class="num">' + o.n + '</td><td class="num">' + o.dn + '</td><td class="num">' + rate + '%</td><td class="num">' + avg + '</td><td class="num">' + fmt(o.fin) + '</td><td class="num">' + o.op + '</td><td class="num"' + (rn ? ' style="color:#c0392b"' : '') + '>' + rn + '</td><td>' + (top ? '<span class="tag">' + esc(top[0]) + '</span>' : '—') + '</td></tr>'
+      }).join('') + '</table></div></div>'
+  return toolbar() + detail + (P.who ? '<div class="ch" style="margin:6px 2px 10px"><h3 style="margin:0;font-size:13px;color:var(--ink2)">全部设计师</h3></div>' : '') + '<div class="dgrid" style="margin-bottom:16px">' + cards + '</div>' + compare
+}
+
+/* ---------- 图表 ---------- */
+function mk(id, opt){
+  const el = document.getElementById(id)
+  if (!el || !window.echarts) return null
+  const c = window.echarts.init(el, null, {renderer:'canvas'})
+  c.setOption(opt)
+  CH.push(c)
+  return c
+}
+function hBarOption(names, vals, c1, c2){
+  return {
+    animation:false,
+    grid:{left:4,right:46,top:4,bottom:2,containLabel:true},
+    tooltip:{...TIP, trigger:'axis', axisPointer:{type:'shadow', shadowStyle:{color:'rgba(47,107,255,.05)'}}},
+    xAxis:{type:'value', show:false, max: Math.max(1, Math.max.apply(null, vals.concat([1])))},
+    yAxis:{type:'category', inverse:true, data:names, axisLine:{show:false}, axisTick:{show:false}, axisLabel:{color:'#42506b', fontSize:12.5, width:112, overflow:'truncate'}},
+    series:[{type:'bar', barWidth:11, data:vals, showBackground:true, backgroundStyle:{color:'#f4f7fc', borderRadius:6},
+      itemStyle:{borderRadius:6, color:{type:'linear', x:0, y:0, x2:1, y2:0, colorStops:[{offset:0, color:c1}, {offset:1, color:c2}]}},
+      label:{show:true, position:'right', color:'#94a0b3', fontSize:11.5}}]
+  }
+}
+function donutOption(rows, total){
+  return {
+    animation:false,
+    tooltip:{...TIP, trigger:'item', formatter:p => esc(p.name) + '<br><b>' + p.value + '</b> 项 · ' + p.percent + '%'},
+    title:{text:String(total), subtext:'任务总量', left:'center', top:'36%', textAlign:'center',
+      textStyle:{fontSize:String(total).length >= 4 ? 18 : 24, fontWeight:700, color:'#0f1b33'}, subtextStyle:{fontSize:11, color:'#a2aec2'}},
+    series:[{type:'pie', radius:['58%','80%'], center:['50%','51%'], avoidLabelOverlap:true,
+      itemStyle:{borderColor:'#fff', borderWidth:2, borderRadius:7},
+      label:{show:false}, emphasis:{scale:true, scaleSize:3, label:{show:false}},
+      data:rows.map(([k, v]) => ({name:k, value:v, itemStyle:{color:stColor(k)}}))}]
+  }
+}
+function trendOption(tr){
+  return {
+    animation:false,
+    tooltip:{...TIP, trigger:'axis', axisPointer:{type:'shadow', shadowStyle:{color:'rgba(47,107,255,.05)'}}},
+    legend:{data:['任务量','已完成'], right:2, top:0, icon:'roundRect', itemWidth:9, itemHeight:9, itemGap:14, textStyle:{color:MUT, fontSize:12}},
+    grid:{left:6, right:12, top:32, bottom:4, containLabel:true},
+    xAxis:{type:'category', data:tr.bk.map(x => x.label), axisLine:{lineStyle:{color:'#e8edf6'}}, axisTick:{show:false}, axisLabel:{color:MUT, fontSize:11, hideOverlap:true, interval:'auto'}},
+    yAxis:{type:'value', splitNumber:4, axisLine:{show:false}, axisTick:{show:false}, splitLine:{lineStyle:{color:'#f2f5fb'}}, axisLabel:{color:MUT, fontSize:11}},
+    series:[
+      {name:'任务量', type:'bar', data:tr.counts, barMaxWidth:22, itemStyle:{borderRadius:[5,5,0,0], color:{type:'linear', x:0, y:0, x2:0, y2:1, colorStops:[{offset:0, color:'#7ba3ff'}, {offset:1, color:'#2f6bff'}]}}},
+      {name:'已完成', type:'line', data:tr.done, smooth:true, symbol:'circle', symbolSize:5, showSymbol:false, lineStyle:{width:2, color:'#12a05e'}, itemStyle:{color:'#12a05e'}}
+    ]
+  }
+}
+function stackOption(stats, names){
+  const keys = statusKeys().filter(k => names.some(n => (stats.get(n) || {status:new Map()}).status.get(k))).sort((a, b) => si(a) - si(b))
+  return {
+    animation:false,
+    tooltip:{...TIP, trigger:'axis', axisPointer:{type:'shadow', shadowStyle:{color:'rgba(47,107,255,.05)'}}},
+    grid:{left:4, right:36, top:4, bottom:2, containLabel:true},
+    xAxis:{type:'value', show:false},
+    yAxis:{type:'category', inverse:true, data:names, axisLine:{show:false}, axisTick:{show:false}, axisLabel:{color:'#42506b', fontSize:12.5}},
+    series:keys.map(k => ({name:k, type:'bar', stack:'a', barWidth:15, itemStyle:{color:stColor(k)}, data:names.map(n => (stats.get(n) || {status:new Map()}).status.get(k) || 0), label:{show:true, position:'inside', fontSize:10.5, color:'#fff'}}))
+  }
+}
+function stackLegend(stats, names, id){
+  const keys = statusKeys().filter(k => names.some(n => (stats.get(n) || {status:new Map()}).status.get(k))).sort((a, b) => si(a) - si(b))
+  const el = document.getElementById(id)
+  if (!el) return
+  el.innerHTML = keys.map(k => '<span class="lg"><b style="background:' + stColor(k) + '"></b>' + esc(k) + '</span>').join('')
+}
+function treeOption(root){
+  return {
+    animation:false,
+    tooltip:{...TIP, trigger:'item', triggerOn:'mousemove', confine:true, formatter:p => {
+      const d = p.data || {}
+      if (d.tid) {
+        const t = B.find(x => x.id === d.tid)
+        return t ? '<b>' + esc(t.t) + '</b><br>' + esc(t.de || '—') + ' · ' + esc(t.s) + ' · ' + Math.round(t.p * 100) + '%' : esc(d.name)
+      }
+      return '<b>' + esc(d.name) + '</b>' + (d.value ? '<br>' + d.value + ' 项' : '')
+    }},
+    series:[{type:'tree', data:[root], orient:'LR', top:8, bottom:12, left:96, right:210, roam:true,
+      symbol:'circle', symbolSize:7, initialTreeDepth:3, expandAndCollapse:true, animationDuration:0,
+      label:{position:'left', verticalAlign:'middle', align:'right', distance:7, fontSize:12, color:'#42506b', formatter:p => p.data.short || p.name},
+      leaves:{label:{position:'right', verticalAlign:'middle', align:'left', distance:7, fontSize:11.5, color:'#8492a8'}},
+      lineStyle:{color:'#dde6f3', width:1.2},
+      emphasis:{focus:'descendant', itemStyle:{borderColor:'#2f6bff', borderWidth:2}}
+    }]
+  }
+}
+function treemapOption(data){
+  return {
+    animation:false,
+    tooltip:{...TIP, formatter:p => '<b>' + esc(p.name) + '</b><br>' + p.value + ' 项'},
+    color:PALETTE,
+    series:[{type:'treemap', left:0, right:0, top:0, bottom:0, roam:false, nodeClick:false,
+      breadcrumb:{show:false}, width:'100%', height:'100%',
+      itemStyle:{borderColor:'#fff', borderWidth:2, gapWidth:2},
+      label:{fontSize:12, color:'#fff', overflow:'truncate', formatter:p => p.name},
+      upperLabel:{show:false},
+      levels:[{itemStyle:{borderWidth:0, gapWidth:3}}, {itemStyle:{borderWidth:1, borderColor:'#fff'}}],
+      data:data}]
+  }
+}
+function drawCharts(cur){
+  if (!window.echarts) return
+  if (P.v === 'overview') {
+    const l = cur.view
+    const ts = trendScope(cur)
+    const hint = document.getElementById('trHint')
+    if (hint) hint.textContent = (ts.tr.bk.length && ddiff(ts.a, ts.b) < 32) ? '按日统计' : (ddiff(ts.a, ts.b) <= 130 ? '按周统计' : '按月统计')
+    mk('cTrend', trendOption(ts.tr))
+    mk('cStatus', donutOption(groupBy(l, t => t.s).sort((a, b) => si(a[0]) - si(b[0])), l.length))
+    const dept = groupBy(l, t => G(t.d)).slice(0, 9)
+    mk('cDept', hBarOption(dept.map(x => cut(x[0], 9)), dept.map(x => x[1]), '#79a2ff', '#2f6bff'))
+    const ty = typeCounts(l).slice(0, 9)
+    mk('cType', hBarOption(ty.map(x => cut(x[0], 9)), ty.map(x => x[1]), '#b6a4ff', '#7a5cff'))
+    const stats = designerStats(l)
+    const names = Array.from(stats.keys()).sort((a, b) => stats.get(b).n - stats.get(a).n)
+    mk('cWho', stackOption(stats, names))
+    stackLegend(stats, names, 'whoLegend')
+  } else if (P.v === 'tree') {
+    const root = treeData(cur.view)
+    const t = mk('cTree', treeOption(root))
+    if (t) t.on('click', p => { if (p.data && p.data.tid) openTask(p.data.tid) })
+    const tm = new Map()
+    groupBy(cur.view, t2 => G(t2.d)).forEach(([dept, cnt]) => {
+      const kids = groupBy(cur.view.filter(t2 => G(t2.d) === dept), typeFirst).map(([k, v]) => ({name:k, value:v}))
+      tm.set(dept, {name:dept, value:cnt, children:kids})
+    })
+    mk('cTreeMap', treemapOption(Array.from(tm.values()).sort((a, b) => b.value - a.value)))
+  } else if (P.v === 'designers') {
+    if (P.who) {
+      const l = cur.preWho.filter(t => deHas(t, P.who))
+      const ty = typeCounts(l).slice(0, 8)
+      mk('cDType', hBarOption(ty.map(x => cut(x[0], 8)), ty.map(x => x[1]), '#79a2ff', '#2f6bff'))
+      let a = cur.a, b = cur.b, list = l
+      if (P.m === 'all') { const e = extent(); a = e[0]; b = e[1] }
+      if (P.m === 'day') {
+        const down = (new Date(a + 'T00:00').getDay() + 6) % 7
+        a = addD(a, -down); b = addD(a, 6)
+        list = B.filter(t => deHas(t, P.who)).filter(t => !P.dept || G(t.d) === P.dept).filter(t => !P.st || t.s === P.st)
+      }
+      const tr = trendFor(list, a, b)
+      const hint = document.getElementById('dtrHint')
+      if (hint) hint.textContent = ddiff(a, b) < 32 ? '按日' : (ddiff(a, b) <= 130 ? '按周' : '按月')
+      mk('cDTrend', trendOption(tr))
+    } else {
+      const stats = designerStats(cur.preWho)
+      const names = Array.from(stats.keys()).sort((a, b) => stats.get(b).n - stats.get(a).n)
+      mk('cWhoStack', stackOption(stats, names))
+      stackLegend(stats, names, 'whoStackLegend')
+    }
+  }
+}
+
+/* ---------- 详情抽屉 ---------- */
+function closeDrawer(){ $('#drawer').innerHTML = '' }
+function copyText(txt){
+  const done = () => toast('已复制')
+  const fb = () => {
+    const a = document.createElement('textarea')
+    a.value = txt; a.style.cssText = 'position:fixed;top:-9999px;left:0'
+    document.body.appendChild(a); a.select()
+    let ok = false
+    try { ok = document.execCommand('copy') } catch (e) {}
+    a.remove()
+    ok ? done() : toast('复制失败，请手动选择文本')
+  }
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(done, fb)
+  else fb()
+}
+function openTask(id){
+  const t = B.find(x => x.id == id)
+  if (!t) return
+  const st = t.stages || []
+  const due = dueOf(t), risk = riskOf(t)
+  const pct = Math.round(clamp(t.p, 0, 1) * 100)
+  $('#drawer').innerHTML = '<div class="mask" id="mask"><div class="panel">' +
+    '<button class="pclose" id="pclose" aria-label="关闭">✕</button>' +
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + pill(t.s) +
+      (t.pr ? '<span class="pill" style="color:#c0392b;background:#fdeceb;border:1px solid #f6d5d2">' + esc(t.pr) + ' 优先级</span>' : '') +
+      (t.f ? '<span class="tag">走流程</span>' : '') + '</div>' +
+    '<h2>' + esc(t.t) + '</h2>' +
+    '<div class="dgrid2">' +
+      '<div class="dfield"><span>设计师</span><b>' + esc(t.de || '—') + '</b></div>' +
+      '<div class="dfield"><span>需求人</span><b>' + esc(t.r || '—') + '</b></div>' +
+      '<div class="dfield"><span>事业部 / 部门</span><b>' + esc(t.d || '—') + '</b></div>' +
+      '<div class="dfield"><span>设计类型</span><b>' + esc(t.ty || '—') + '</b></div>' +
+      '<div class="dfield"><span>计划开始</span><b class="num">' + (t.a || '—') + '</b></div>' +
+      '<div class="dfield"><span>计划完成</span><b class="num">' + (t.b || '—') + '</b></div>' +
+      '<div class="dfield"><span>周期（工作日）</span><b class="num">' + (cyc(t) == null ? '—' : cyc(t) + ' 天') + '</b></div>' +
+      '<div class="dfield"><span>定稿数量</span><b class="num">' + (t.n == null ? '—' : t.n) + '</b></div>' +
+    '</div>' +
+    '<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:11px;color:#8492a8;margin-bottom:5px"><span>当前进度</span><span class="num">' + pct + '%</span></div><div class="pg" style="height:7px"><i style="width:' + pct + '%;background:' + stColor(t.s) + '"></i></div></div>' +
+    (risk ? '<div style="margin-top:12px;font-size:12px;color:' + (risk.over ? '#c0392b' : '#b9770c') + ';background:' + (risk.over ? '#fdf0ee' : '#fff8ec') + ';border-radius:9px;padding:9px 11px">' + (risk.over ? '已逾期' : '临近截止') + '：' + riskText(risk) + (risk.label ? ' · ' + esc(risk.label) : '') + '（截止 ' + risk.end + ' 18:00）</div>' : '') +
+    (st.length ? '<div class="sect"><h4>阶段时间</h4>' + st.map((x, i) => '<div class="step"><i class="sdot ' + (x.d ? 'done' : '') + '"></i><div><b>' + esc(x.l || ('阶段' + (i + 1))) + (x.d ? ' · 已完成' : '') + '</b><span>' + (x.a || '?') + ' → ' + (x.b || '?') + ' · ' + (wdays(x.a, x.b) == null ? '—' : wdays(x.a, x.b) + ' 天') + '</span></div></div>').join('') + '</div>' : '') +
+    (t.note ? '<div class="sect"><h4>工作描述 / 备注</h4><div class="note">' + esc(t.note) + '</div></div>' : '') +
+    (t.path ? '<div class="sect"><h4>项目文件夹</h4><div class="pathrow"><code title="' + esc(t.path) + '">' + esc(t.path) + '</code><button class="copy" data-copy="' + esc(t.path) + '">复制</button></div></div>' : '') +
+    '<div class="sect"><h4>其他信息</h4><div class="dgrid2" style="margin:0">' +
+      '<div class="dfield"><span>任务编号</span><b>' + esc(t.id) + '</b></div>' +
+      '<div class="dfield"><span>创建时间</span><b class="num">' + (t.created || '—') + '</b></div>' +
+      '<div class="dfield"><span>最近截止点</span><b class="num">' + (due ? due.end : '—') + '</b></div>' +
+      '<div class="dfield"><span>提醒设置</span><b>' + (t.rm && t.rm.length ? t.rm.map(h => h + ' 小时前').join('、') : '默认') + '</b></div>' +
+    '</div></div>' +
+    '</div></div>'
+  $('#pclose').onclick = closeDrawer
+  $('#mask').onclick = e => { if (e.target.id === 'mask') closeDrawer() }
+  $$('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy))
+}
+
+/* ---------- 提示 ---------- */
+let toastT
+function toast(msg){
+  const el = $('#toast')
+  el.textContent = msg; el.hidden = false
+  clearTimeout(toastT)
+  toastT = setTimeout(() => { el.hidden = true }, 2600)
+}
+
+/* ---------- 绑定 ---------- */
+let qTimer = null
+function bind(cur){
+  $$('#view [data-st]').forEach(b => b.onclick = () => { P.st = b.dataset.st; P.page = 0; P.dpage = 0; render() })
+  $$('#view th[data-sk]').forEach(th => th.onclick = () => {
+    const k = th.dataset.sk
+    if (P.sk === k) P.sd = -P.sd
+    else { P.sk = k; P.sd = 1 }
+    P.page = 0
+    render()
+  })
+  const dept = $('#dept'); if (dept) dept.onchange = () => { P.dept = dept.value; P.page = 0; P.dpage = 0; render() }
+  const who = $('#who'); if (who) who.onchange = () => { P.who = who.value; P.dpage = 0; P.page = 0; render() }
+  const q = $('#q')
+  if (q) q.oninput = e => {
+    P.q = e.target.value
+    clearTimeout(qTimer)
+    qTimer = setTimeout(() => { P.page = 0; P.dpage = 0; render() }, 420)
+  }
+  const clr = $('#clr')
+  if (clr) clr.onclick = () => { P.st = ''; P.dept = ''; P.who = ''; P.q = ''; P.page = 0; P.dpage = 0; render() }
+  $$('#view [data-gdone]').forEach(b => b.onclick = () => { P.gdone = !P.gdone; render() })
+  $$('#view [data-pg]').forEach(b => b.onclick = () => {
+    const pg = +b.dataset.page
+    if (b.dataset.pg === 'main') P.page = pg; else P.dpage = pg
+    render()
+  })
+  $$('#view [data-id]').forEach(el => el.onclick = () => openTask(el.dataset.id))
+  $$('#view [data-dcard]').forEach(b => b.onclick = () => {
+    const name = b.dataset.dcard
+    P.who = (P.who === name) ? '' : name
+    P.dpage = 0
+    render()
+    window.scrollTo({top:0, behavior:'smooth'})
+  })
+  $$('#view [data-drow]').forEach(r => r.onclick = () => { P.who = r.dataset.drow; P.dpage = 0; render(); window.scrollTo({top:0, behavior:'smooth'}) })
+  const cw = $('#clearWho'); if (cw) cw.onclick = () => { P.who = ''; render() }
+}
+
+/* ---------- 主渲染 ---------- */
+function render(){
+  const upd = $('#updT'); if (upd) upd.textContent = '更新于 ' + hhmm(S.updated)
+  syncBadge()
+  $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.v === P.v))
+  $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === P.m))
+  const pl = $('#plabel'); if (pl) pl.textContent = lab()
+  const allMode = P.m === 'all'
+  const prev = $('#prev'), next = $('#next')
+  if (prev) prev.disabled = allMode
+  if (next) next.disabled = allMode
+  const back = $('#back'); if (back) back.hidden = !(P.off !== 0 && !allMode)
+  CH.forEach(c => { try { c.dispose() } catch (e) {} }); CH = []
+
+  const view = $('#view')
+  const ael = document.activeElement
+  const hadQ = !!(ael && ael.id === 'q')
+  const caret = hadQ ? ael.selectionStart : 0
+
+  if (S.loading) { view.innerHTML = '<div class="loadwrap"><div class="spin"></div>正在读取看板数据…</div>'; return }
+  if (S.err) {
+    view.innerHTML = '<div class="errbox"><b>看板数据暂时无法读取</b><p>' + esc(S.err) + '</p><button id="retry">重新加载</button></div>'
+    const r = $('#retry'); if (r) r.onclick = () => { S.loading = true; render(); reloadData() }
+    return
+  }
+  if (!B.length) { view.innerHTML = '<div class="empty">暂无任务数据</div>'; return }
+
+  const cur = slice()
+  view.innerHTML =
+    P.v === 'overview' ? viewOverview(cur) :
+    P.v === 'schedule' ? viewSchedule(cur) :
+    P.v === 'tree' ? viewTree(cur) : viewDesigners(cur)
+  bind(cur)
+  drawCharts(cur)
+  if (hadQ) {
+    const nq = $('#q')
+    if (nq) { nq.focus(); try { nq.setSelectionRange(caret, caret) } catch (e) {} }
+  }
+}
+
+/* ---------- 固定区域交互 ---------- */
+function initChrome(){
+  const tabs = $('#tabs')
+  if (tabs) tabs.onclick = e => {
+    const b = e.target.closest('[data-v]'); if (!b) return
+    P.v = b.dataset.v
+    history.replaceState(null, '', '#' + P.v)
+    render()
+  }
+  const seg = $('#seg')
+  if (seg) seg.onclick = e => {
+    const b = e.target.closest('[data-m]'); if (!b) return
+    P.m = b.dataset.m; P.off = 0; P.page = 0; P.dpage = 0
+    render()
+  }
+  const prev = $('#prev'), next = $('#next'), back = $('#back')
+  if (prev) prev.onclick = () => { if (P.m === 'all') return; P.off--; P.page = 0; P.dpage = 0; render() }
+  if (next) next.onclick = () => { if (P.m === 'all') return; P.off++; P.page = 0; P.dpage = 0; render() }
+  if (back) back.onclick = () => { P.off = 0; P.page = 0; P.dpage = 0; render() }
+  const reload = $('#reload')
+  if (reload) reload.onclick = () => { toast('正在刷新数据…'); reloadData() }
+  window.addEventListener('resize', () => {
+    clearTimeout(window.__rz)
+    window.__rz = setTimeout(() => CH.forEach(c => { try { c.resize() } catch (e) {} }), 160)
+  })
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer() })
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.loading && B.length) reloadData() })
+  const hv = (location.hash || '').replace('#', '')
+  if (['overview','schedule','tree','designers'].indexOf(hv) >= 0) P.v = hv
+}
+initChrome()
+</script>
+</body>
+</html>
