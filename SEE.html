@@ -6,6 +6,7 @@
 <title>内容创意组 · 数据看板</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -114,6 +115,46 @@ td{padding:10px 12px;border-bottom:1px solid #f2f5fb;color:var(--ink2);white-spa
 tbody tr{cursor:pointer}
 tbody tr:hover td{background:#f8faff}
 td.tname{max-width:330px;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-weight:500}
+td.idx{width:38px;color:#a7b3c6;font-variant-numeric:tabular-nums}
+td.due{color:var(--ink2)}
+td.due.late{color:#c0392b;font-weight:600}
+tr.grp td{background:#f5f9ff;border-top:1px solid #e8eef8;border-bottom:1px solid #e8eef8;padding:9px 12px;color:var(--ink);cursor:default}
+tr.grp:hover td{background:#f5f9ff}
+tr.grp b{font-size:13px;font-weight:700;letter-spacing:.2px}
+tr.grp span{font-size:11.5px;color:var(--mut);margin-left:16px}
+tr.grp span em{font-style:normal;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+td.gcell{border-left:2px solid #a9c7ff;border-right:2px solid #a9c7ff;color:var(--ink);font-weight:500}
+td.gcell.gtop{border-top:2px solid #a9c7ff}
+td.gcell.gbot{border-bottom:2px solid #a9c7ff}
+td.gcell.gnb{border-bottom:0}
+
+/* ---------- 排期工具条 ---------- */
+.ch .hint2{margin-left:12px;font-size:11.5px;color:var(--mut);font-weight:400}
+.chacts{margin-left:auto;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.psort{display:flex;align-items:center;gap:2px;background:#f1f5fc;border-radius:10px;padding:3px}
+.psort>i{font-style:normal;font-size:10.5px;color:var(--mut);padding:0 6px 0 5px;letter-spacing:.3px}
+.psort button{padding:4px 10px;border-radius:8px;font-size:11.5px;color:var(--mut);white-space:nowrap;transition:.15s}
+.psort button:hover{color:var(--brand)}
+.psort button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 2px rgba(15,27,51,.08)}
+.expbtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:9px;background:#0f1b33;color:#fff;font-size:11.5px;font-weight:600;white-space:nowrap;transition:.15s}
+.expbtn:hover{background:#22345a}
+.expbtn svg{width:12px;height:12px}
+@media(max-width:720px){.chacts{margin-left:0}}
+
+/* ---------- 组长 ---------- */
+.lead{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:16px;padding:15px 20px}
+.lav{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#101a2e,#36496f);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:700;flex:none}
+.lmain{display:flex;align-items:center;gap:12px;min-width:0}
+.lname{font-size:16px;font-weight:700;display:flex;align-items:center;gap:7px;line-height:1.3}
+.ltag{font-size:10.5px;font-weight:600;color:#2f6bff;background:#eef4ff;border-radius:6px;padding:1px 7px;letter-spacing:.4px;font-style:normal}
+.lsub{font-size:11.5px;color:var(--mut);margin-top:2px}
+.lstats{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
+.lst{background:#f8faff;border:1px solid #eef3fa;border-radius:10px;padding:6px 12px;min-width:72px;text-align:center}
+.lst b{display:block;font-size:16px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.lst span{font-size:10px;color:var(--mut)}
+.lfoot{width:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);border-top:1px solid #f2f5fb;padding-top:9px}
+.lfoot .back{margin-left:auto}
+@media(max-width:720px){.lstats{margin-left:0}.lst{flex:1}}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;padding:2px 8px;border-radius:999px;line-height:1.6;white-space:nowrap}
 .prog{display:flex;align-items:center;gap:7px;min-width:92px}
 .pg{flex:1;height:4px;background:#eff3fa;border-radius:99px;overflow:hidden}
@@ -300,9 +341,8 @@ th{font-size:12px}
       </div>
       <div class="hd2">
         <div class="tabs" id="tabs">
-          <button class="tab on" data-v="overview">总览</button>
-          <button class="tab" data-v="schedule">排期</button>
-          <button class="tab" data-v="tree">结构树</button>
+          <button class="tab" data-v="overview">总览</button>
+          <button class="tab on" data-v="schedule">排期</button>
           <button class="tab" data-v="designers">设计师</button>
         </div>
         <div class="period">
@@ -410,11 +450,12 @@ const isDone = t => t.s === '已完成'
 const open_ = t => !['已完成','已暂停','已转交'].includes(t.s)
 const warn_ = t => ['进行中','审核中'].includes(t.s)
 const typeFirst = t => (t.ty || '未分类').split(',')[0].trim() || '未分类'
+const firstDe = t => (t.de || '').split(',')[0].trim() || '未分配'
 const G = d => { d = (d || '').trim(); if (!d) return '未填写部门'; if (/国际/.test(d)) return '国际LED事业部'; if (/国内/i.test(d)) return '国内LED事业部'; return d }
 
 /* ---------- 运行状态 ---------- */
 const B = []
-const P = {v:'overview', m:'week', off:0, who:'', st:'', dept:'', q:'', page:0, dpage:0, gdone:false, sk:'', sd:1}
+const P = {v:'schedule', m:'week', off:0, who:'', st:'', dept:'', q:'', page:0, dpage:0, gdone:false, sk:'', sd:1, psort:''}
 const S = {lead:[72,48,24,12], updated:null, sync:'live', loading:true, err:''}
 const CYC = new Map()
 let CH = []
@@ -545,6 +586,30 @@ function designerList(){
 }
 function deptList(){
   return Array.from(new Set(B.map(t => G(t.d)))).sort((a, b) => a.localeCompare(b, 'zh-CN'))
+}
+
+/* ---------- 组长 / 分管 ---------- */
+const LEADER = '张琪'
+function leaderName(){
+  const hit = designerList().filter(x => x.indexOf(LEADER) === 0)
+  return hit.length ? hit[0] : LEADER
+}
+function leadCard(cur){
+  const l = cur.preWho
+  const st = stat(l)
+  const lead = leaderName()
+  const depts = new Set(l.map(t => G(t.d))).size
+  const people = new Set()
+  l.forEach(t => (t.de || '').split(',').forEach(x => { x = x.trim(); if (x && !/多人/.test(x)) people.add(x) }))
+  const cells = [
+    ['分管任务', fmt(st.n)], ['事业部', depts], ['设计师', people.size],
+    ['在建', fmt(st.op)], ['定稿', fmt(st.fin)], ['完成率', st.rate + '%']
+  ].map(c => '<div class="lst"><b>' + c[1] + '</b><span>' + c[0] + '</span></div>').join('')
+  return '<div class="card lead">' +
+    '<div class="lmain"><div class="lav">张</div><div><div class="lname">' + esc(lead) + '<span class="ltag">组长</span></div>' +
+      '<div class="lsub">内容创意组 · 分管全部事业部与设计团队</div></div></div>' +
+    '<div class="lstats">' + cells + '</div>' +
+    '<div class="lfoot"><span>' + lab() + ' · 统筹 ' + people.size + ' 位设计师、' + depts + ' 个事业部的全部任务（按当前筛选）</span></div></div>'
 }
 function groupBy(list, fn){
   const m = new Map()
@@ -809,35 +874,132 @@ function trendScope(cur){
 }
 
 /* ---------- 排期 / 甘特 ---------- */
+/* ---------- 排期 ---------- */
 function viewSchedule(cur){
-  if (P.m === 'day') return toolbar() + todayBoard(cur)
-  return toolbar() + ganttCard(cur) + pendingTable(cur)
+  return toolbar() + pendingBoard(cur) + (P.m === 'day' ? '' : ganttCard(cur))
 }
-function todayBoard(cur){
-  const td = TD()
-  const list = cur.view.filter(t => { const s = t.a || t.b, e = t.b || t.a; return s <= td && td <= e && (open_(t) || t.b === td) })
-  const des = new Map()
-  list.forEach(t => {
-    const k = (t.de || '—').split(',')[0].trim() || '未分配'
-    if (!des.has(k)) des.set(k, [])
-    des.get(k).push(t)
+function boardSpan(cur){
+  if (P.m === 'quarter' || P.m === 'year' || P.m === 'all') {
+    const n = new Date()
+    return [iso(new Date(n.getFullYear(), n.getMonth(), 1)), iso(new Date(n.getFullYear(), n.getMonth() + 1, 0))]
+  }
+  return [cur.a, cur.b]
+}
+function boardTitle(){
+  if (P.m === 'day') return '今日排期'
+  if (P.m === 'week') return '本周排期'
+  return '本月排期'
+}
+function dueLabel(d){
+  if (!d) return '—'
+  const t = TD(), diff = ddiff(t, d)
+  const dow = (new Date(t + 'T00:00').getDay() + 6) % 7
+  const w = CN[new Date(d + 'T00:00').getDay()]
+  if (diff === 0) return '今天'
+  if (diff === 1) return '明天'
+  if (diff === 2) return '后天'
+  if (diff === -1) return '昨天'
+  if (diff > 1 && diff <= 6 - dow) return '本周' + w
+  if (diff > 6 - dow && diff <= 13 - dow) return '下周' + w
+  if (diff < -1) return '逾期 ' + d.slice(5).replace('-', '/')
+  return d.slice(5, 7) + '/' + d.slice(8, 10)
+}
+function scheduleTasks(cur){
+  const span = boardSpan(cur), a = span[0], b = span[1]
+  let base = cur.view
+  if (P.m === 'quarter' || P.m === 'year' || P.m === 'all') {
+    const q = (P.q || '').trim().toLowerCase()
+    base = B.filter(t => !P.dept || G(t.d) === P.dept)
+      .filter(t => !P.who || deHas(t, P.who))
+      .filter(t => !P.st || t.s === P.st)
+      .filter(t => !q || [t.t, t.r, t.de, t.ty, t.d].join(' ').toLowerCase().includes(q))
+  }
+  return base.filter(open_).filter(t => { const s = t.a || t.b, e = t.b || t.a; return s && s <= b && e >= a })
+}
+const PSORTS = [['', '项目'], ['ty', '设计类型'], ['de', '设计师'], ['st', '状态'], ['tm', '计划完成']]
+function boardKey(t){
+  return P.psort === 'ty' ? typeFirst(t) : P.psort === 'de' ? firstDe(t) : ''
+}
+function sortBoard(list){
+  const arr = list.slice()
+  const byT = (a, b) => String(a.t).localeCompare(String(b.t), 'zh-CN')
+  if (P.psort === 'ty') return arr.sort((a, b) => typeFirst(a).localeCompare(typeFirst(b), 'zh-CN') || byT(a, b) || firstDe(a).localeCompare(firstDe(b), 'zh-CN'))
+  if (P.psort === 'de') return arr.sort((a, b) => firstDe(a).localeCompare(firstDe(b), 'zh-CN') || byT(a, b) || typeFirst(a).localeCompare(typeFirst(b), 'zh-CN'))
+  if (P.psort === 'st') return arr.sort((a, b) => (si(a.s) - si(b.s)) || byT(a, b))
+  if (P.psort === 'tm') return arr.sort((a, b) => String(a.b || '9999-99-99').localeCompare(String(b.b || '9999-99-99')) || byT(a, b))
+  return arr.sort((a, b) => byT(a, b) || typeFirst(a).localeCompare(typeFirst(b), 'zh-CN') || firstDe(a).localeCompare(firstDe(b), 'zh-CN'))
+}
+function pendingBoard(cur){
+  const span = boardSpan(cur), a = span[0], b = span[1]
+  const l = scheduleTasks(cur)
+  const gm = new Map()
+  l.forEach(t => { const k = G(t.d); if (!gm.has(k)) gm.set(k, []); gm.get(k).push(t) })
+  const groups = Array.from(gm.entries()).sort((x, y) => (y[1].length - x[1].length) || String(x[0]).localeCompare(String(y[0]), 'zh-CN'))
+  const fld = P.psort
+  let body = ''
+  groups.forEach(([dept, arr]) => {
+    const sorted = sortBoard(arr)
+    const fin = sorted.reduce((s, t) => s + (+t.n || 0), 0)
+    body += '<tr class="grp"><td colspan="9"><b>' + esc(dept) + '</b><span>任务总数 <em>' + sorted.length + '</em></span><span>定稿数 <em>' + fmt(fin) + '</em></span></td></tr>'
+    sorted.forEach((t, i) => {
+      const key = boardKey(t)
+      const prev = i > 0 ? boardKey(sorted[i - 1]) : null
+      const next = i + 1 < sorted.length ? boardKey(sorted[i + 1]) : null
+      const top = !!(key && key !== prev), bot = !!(key && key !== next)
+      const g = key ? ('gcell' + (top ? ' gtop' : '') + (bot ? ' gbot' : '') + (bot ? '' : ' gnb')) : ''
+      const late = !!(t.b && t.b < TD())
+      body += '<tr data-id="' + esc(t.id) + '">' +
+        '<td class="idx num">' + (i + 1) + '</td>' +
+        '<td class="tname" title="' + esc(t.t) + '">' + esc(t.t) + '</td>' +
+        '<td' + (fld === 'ty' ? ' class="' + g + '"' : '') + '>' + typeTags(t.ty) + '</td>' +
+        '<td' + (fld === 'de' ? ' class="' + g + '"' : '') + '>' + esc(t.de || '—') + '</td>' +
+        '<td>' + pill(t.s) + '</td>' +
+        '<td class="num due' + (late ? ' late' : '') + '" title="' + (t.b || '未设置') + '">' + dueLabel(t.b) + '</td>' +
+        '<td class="num">' + (cyc(t) == null ? '—' : cyc(t)) + '</td>' +
+        '<td>' + progCell(t) + '</td>' +
+        '<td class="num">' + (t.n == null ? '—' : t.n) + '</td></tr>'
+    })
   })
-  const groups = Array.from(des.entries()).sort((a, b) => b[1].length - a[1].length)
-  const dueToday = list.filter(t => t.b === td).length
-  const startToday = list.filter(t => t.a === td).length
-  const overdue = list.filter(t => t.b && t.b < td && open_(t)).length
-  const cards = groups.map(([name, arr]) => {
-    arr.sort((a, b) => (a.b || '').localeCompare(b.b || ''))
-    return '<div class="card tcard"><div class="tchead"><b>' + esc(name) + '</b><span>' + arr.length + ' 项</span></div>' +
-      arr.slice(0, 7).map(t => '<button class="trow" data-id="' + esc(t.id) + '"><div class="tline"><b>' + esc(t.t) + '</b>' + pill(t.s) + '</div><div class="tmeta"><span class="tm">' + esc(G(t.d)) + ' · ' + (t.a || '?') + ' → ' + (t.b || '?') + ' · ' + Math.round(t.p * 100) + '%</span>' +
-        (t.a === td ? '<span class="tbadge">今日开始</span>' : '') + (t.b === td ? '<span class="tbadge">今日截止</span>' : '') + (t.b && t.b < td && open_(t) ? '<span class="tbadge" style="background:#fdeceb;color:#c0392b">已逾期</span>' : '') + '</div></button>').join('') +
-      (arr.length > 7 ? '<div class="empty" style="padding:10px 4px 6px;text-align:left">还有 ' + (arr.length - 7) + ' 项未展示</div>' : '') + '</div>'
-  }).join('')
-  return '<div class="card" style="margin-bottom:16px;padding:14px 18px;display:flex;gap:18px;flex-wrap:wrap;align-items:center">' +
-    '<b style="font-size:13px">今日 · ' + td + '</b>' +
-    '<span class="sync">在建 ' + list.length + ' 项</span><span class="sync">今日开始 ' + startToday + '</span><span class="sync">今日截止 ' + dueToday + '</span>' + (overdue ? '<span class="sync" style="color:#c0392b">已逾期 ' + overdue + '</span>' : '') +
-    '<span class="sync" style="margin-left:auto">' + groups.length + ' 位设计师有在办事项</span></div>' +
-    (cards ? '<div class="tgrid">' + cards + '</div>' : '<div class="card"><div class="empty">今天没有在办任务</div></div>')
+  const head = '<tr><th>序号</th><th>项目名称</th><th>设计类型</th><th>设计师</th><th>状态</th><th>计划完成</th><th>周期</th><th>进度</th><th>定稿</th></tr>'
+  const empty = '<tr><td colspan="9"><div class="empty">该时间段没有在建任务</div></td></tr>'
+  const sortBar = '<div class="chacts"><div class="psort"><i>排序</i>' +
+    PSORTS.map(x => '<button data-psort="' + x[0] + '"' + (P.psort === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') +
+    '</div><button class="expbtn" id="expBoard" title="将当前排期表导出为 JPG 图片"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>导出图片</button></div>'
+  return '<div class="card" id="boardCard" style="margin-bottom:16px"><div class="ch"><i class="dot" style="background:#2f6bff"></i><h3>' + boardTitle() + '</h3>' +
+    '<span class="hint2">' + a + ' ~ ' + b + ' · 共 ' + l.length + ' 项</span>' + sortBar + '</div>' +
+    '<div class="tw"><table>' + head + (body || empty) + '</table></div></div>'
+}
+async function exportBoardJpg(){
+  const card = document.getElementById('boardCard')
+  if (!card) return
+  if (!window.html2canvas) { toast('图片组件未加载，请检查网络后重试'); return }
+  const btn = document.getElementById('expBoard')
+  if (btn) btn.style.visibility = 'hidden'
+  const tw = card.querySelector('.tw'), tbl = card.querySelector('table')
+  const oldW = card.style.width, oldSh = card.style.boxShadow
+  const needWide = !!(tbl && tw && tbl.scrollWidth > tw.clientWidth + 2)
+  if (needWide) card.style.width = (tbl.scrollWidth + 44) + 'px'
+  card.style.boxShadow = 'none'
+  toast('正在生成图片，请稍候…')
+  try {
+    const canvas = await window.html2canvas(card, {
+      backgroundColor: '#ffffff',
+      scale: Math.max(1, Math.min(2, 3600 / Math.max(1, card.offsetWidth))),
+      useCORS: true,
+      logging: false
+    })
+    const r = boardSpan(slice())
+    const a = document.createElement('a')
+    a.download = boardTitle() + '_' + r[0] + '_' + r[1] + '.jpg'
+    a.href = canvas.toDataURL('image/jpeg', 0.92)
+    a.click()
+    toast('图片已导出')
+  } catch (e) {
+    toast('导出失败：' + (e && e.message ? e.message : e))
+  }
+  if (needWide) card.style.width = oldW
+  card.style.boxShadow = oldSh
+  if (btn) btn.style.visibility = ''
 }
 function ganttCard(cur){
   const span = P.m === 'all' ? extent() : [cur.a, cur.b]
@@ -889,41 +1051,6 @@ function ganttCard(cur){
     (body || '<div class="empty">该时间段暂无排期</div>') + lines + (tpos >= 0 ? '<div class="gnow" style="left:' + (320 + tpos) + 'px"><b>今天</b></div>' : '') +
     '</div></div><div class="sync" style="margin-top:9px">提示：点击任意条目查看任务详情；按 ◀ ▶ 可切换上一个 / 下一个时间段。</div></div>'
 }
-function pendingTable(cur){
-  const l = cur.view.filter(open_).sort((a, b) => (a.b || '').localeCompare(b.b || ''))
-  const rows = l.slice(0, 60).map(t => '<tr data-id="' + esc(t.id) + '"><td>' + esc(t.de || '—') + '</td><td class="tname">' + esc(t.t) + '</td><td>' + esc(G(t.d)) + '</td><td class="num">' + (t.b || '—') + '</td><td>' + pill(t.s) + '</td><td>' + progCell(t) + '</td></tr>').join('')
-  return '<div class="card"><div class="ch"><i class="dot" style="background:#2f6bff"></i><h3>本时段在建任务</h3><span class="hint">共 ' + l.length + ' 项' + (l.length > 60 ? ' · 仅列前 60 项' : '') + '</span></div><div class="tw"><table><tr><th>设计师</th><th>项目名称</th><th>事业部 / 部门</th><th>计划完成</th><th>状态</th><th>进度</th></tr>' + (rows || '<tr><td colspan="6"><div class="empty">该时间段没有在建任务</div></td></tr>') + '</table></div></div>'
-}
-
-/* ---------- 结构树 ---------- */
-function treeData(list){
-  const root = {name:'内容创意组', short:'内容创意组', value:list.length, itemStyle:{color:'#2f6bff'}, children:[]}
-  groupBy(list, t => G(t.d)).forEach(([dept, cnt]) => {
-    const dn = {name:dept, short:dept, value:cnt, itemStyle:{color:'#3f7bff'}, children:[]}
-    groupBy(list.filter(t => G(t.d) === dept), t => (t.de || '').split(',')[0].trim() || '未分配').forEach(([who, num]) => {
-      const tasks = list.filter(t => G(t.d) === dept && ((t.de || '').split(',')[0].trim() || '未分配') === who).sort((x, y) => (y.b || '').localeCompare(x.b || ''))
-      const top = tasks.slice(0, 5)
-      const node = {
-        name: who, short: who + ' · ' + num, value: num,
-        itemStyle: {color: hueOf(who)},
-        children: top.map(t => ({name:t.t, short:cut(t.t, 15), value:1, tid:t.id, itemStyle:{color:stColor(t.s)}}))
-      }
-      if (tasks.length > top.length) node.children.push({name:'其余 ' + (tasks.length - top.length) + ' 项', short:'其余 ' + (tasks.length - top.length) + ' 项', value:tasks.length - top.length, itemStyle:{color:'#c5cedd'}})
-      dn.children.push(node)
-    })
-    root.children.push(dn)
-  })
-  return root
-}
-function countLeaves(n){ return n.children && n.children.length ? n.children.reduce((s, c) => s + countLeaves(c), 0) : 1 }
-function viewTree(cur){
-  const root = treeData(cur.view)
-  const leaves = countLeaves(root)
-  const h = Math.max(540, Math.min(900, leaves * 22 + 150))
-  return toolbar() +
-    '<div class="card"><div class="ch"><i class="dot"></i><h3>组织与项目结构树</h3><span class="hint">事业部 → 设计师 → 项目 · 可拖拽 / 滚轮缩放，点击项目查看详情</span></div><div id="cTree" style="height:' + h + 'px"></div></div>' +
-    '<div class="card" style="margin-top:16px"><div class="ch"><i class="dot" style="background:#7a5cff"></i><h3>事业部 × 设计类型构成</h3><span class="hint">面积越大，任务越多</span></div><div id="cTreeMap" style="height:460px"></div></div>'
-}
 
 /* ---------- 设计师 ---------- */
 function viewDesigners(cur){
@@ -931,6 +1058,7 @@ function viewDesigners(cur){
   const all = designerList()
   const risks = riskList()
   const map = designerStats(pre)
+  const lead = leaderName()
   const cards = all.map(name => {
     const o = map.get(name) || {name, n:0, dn:0, op:0, fin:0, cy:[], types:new Map(), status:new Map()}
     const rate = o.n ? Math.round(o.dn / o.n * 100) : 0
@@ -938,7 +1066,8 @@ function viewDesigners(cur){
     const rn = risks.filter(r => deHas(r.t, name)).length
     const top = Array.from(o.types.entries()).sort((a, b) => b[1] - a[1]).slice(0, 2)
     const segs = Array.from(o.status.entries()).sort((a, b) => si(a[0]) - si(b[0])).map(([k, v]) => '<i style="width:' + (o.n ? v / o.n * 100 : 0) + '%;background:' + stColor(k) + '"></i>').join('')
-    return '<button class="dcard ' + (P.who === name ? 'on' : '') + '" data-dcard="' + esc(name) + '"><div class="dhead"><div style="min-width:0"><b>' + esc(name) + '</b><span class="dm">' + o.n + ' 项 · 平均 ' + avg + ' 天</span></div><div class="ring" style="background:conic-gradient(' + (rate >= 80 ? '#12a05e' : rate >= 50 ? '#2f6bff' : '#e8981f') + ' ' + rate + '%, #eef3fb ' + rate + '% 100%)"><span>' + rate + '%</span></div></div>' +
+    const dm = name === lead ? '<span class="ltag" style="margin-right:5px">组长</span>个人参与 ' + o.n + ' 项' : o.n + ' 项 · 平均 ' + avg + ' 天'
+    return '<button class="dcard ' + (P.who === name ? 'on' : '') + '" data-dcard="' + esc(name) + '"><div class="dhead"><div style="min-width:0"><b>' + esc(name) + '</b><span class="dm">' + dm + '</span></div><div class="ring" style="background:conic-gradient(' + (rate >= 80 ? '#12a05e' : rate >= 50 ? '#2f6bff' : '#e8981f') + ' ' + rate + '%, #eef3fb ' + rate + '% 100%)"><span>' + rate + '%</span></div></div>' +
       '<div class="dbar">' + segs + '</div><div class="dstats"><div class="dstat"><b class="num">' + o.op + '</b><span>在建</span></div><div class="dstat"><b class="num">' + fmt(o.fin) + '</b><span>定稿</span></div><div class="dstat"><b class="num" style="color:' + (rn ? '#dd4b3e' : 'inherit') + '">' + rn + '</b><span>风险</span></div></div>' +
       (top.length ? '<div style="margin-top:9px">' + top.map(([k]) => '<span class="tag">' + esc(k) + '</span>').join('') + '</div>' : '') + '</button>'
   }).join('')
@@ -952,7 +1081,7 @@ function viewDesigners(cur){
     const pages = Math.max(1, Math.ceil(f.length / 12))
     const page = Math.min(P.dpage, pages - 1)
     const rows = f.slice(page * 12, page * 12 + 12).map(t => '<tr data-id="' + esc(t.id) + '"><td class="tname">' + esc(t.t) + '</td><td>' + typeTags(t.ty) + '</td><td>' + pill(t.s) + '</td><td class="num">' + (t.b || '—') + '</td><td class="num">' + (cyc(t) == null ? '—' : cyc(t)) + '</td><td>' + progCell(t) + '</td><td class="num">' + (t.n == null ? '—' : t.n) + '</td></tr>').join('')
-    detail = '<div class="card" style="margin-bottom:16px"><div class="dtop"><div><h2>' + esc(P.who) + '</h2><p>' + lab() + ' · 共 ' + st.n + ' 项任务 · 完成 ' + st.dn + ' 项（' + st.rate + '%） · 在建 ' + st.op + ' 项 · 定稿 ' + fmt(st.fin) + ' 件 · 平均周期 ' + st.cy + ' 天</p></div><button class="back" id="clearWho" style="margin-left:auto">查看全部设计师</button></div>' +
+    detail = '<div class="card" style="margin-bottom:16px"><div class="dtop"><div><h2>' + esc(P.who) + (P.who === lead ? '<span class="ltag" style="margin-left:7px;vertical-align:middle">组长 · 个人参与</span>' : '') + '</h2><p>' + lab() + ' · 共 ' + st.n + ' 项任务 · 完成 ' + st.dn + ' 项（' + st.rate + '%） · 在建 ' + st.op + ' 项 · 定稿 ' + fmt(st.fin) + ' 件 · 平均周期 ' + st.cy + ' 天</p></div><button class="back" id="clearWho" style="margin-left:auto">查看全部设计师</button></div>' +
       '<div class="grid gb" style="margin-bottom:0"><div style="border:1px solid #f1f5fb;border-radius:12px;padding:12px 14px"><div class="ch" style="margin-bottom:6px"><h3 style="font-size:12.5px">设计类型</h3></div><div id="cDType" style="height:200px"></div></div><div style="border:1px solid #f1f5fb;border-radius:12px;padding:12px 14px"><div class="ch" style="margin-bottom:6px"><h3 style="font-size:12.5px">任务量走势</h3><span class="hint" id="dtrHint"></span></div><div id="cDTrend" style="height:200px"></div></div></div>' +
       (myRisks.length ? '<div style="margin-top:12px"><div class="sync" style="color:#c0392b">当前风险 ' + myRisks.length + ' 项</div><div class="riskbox" style="max-height:none">' + myRisks.map(r => '<button class="rrow" data-id="' + esc(r.t.id) + '"><span class="rdot" style="background:' + (r.over ? '#dd4b3e' : '#e8981f') + '"></span><div style="flex:1;min-width:0"><div class="rname" style="flex:none">' + esc(r.t.t) + '</div><div style="font-size:10px;color:#a2aec2;margin-top:1px">截止 ' + r.end + (r.label ? ' · ' + esc(r.label) : '') + '</div></div><span class="rtag" style="background:' + (r.over ? '#fdeceb' : '#fff5e6') + ';color:' + (r.over ? '#c0392b' : '#b9770c') + '">' + riskText(r) + '</span></button>').join('') + '</div></div>' : '') +
       '</div>' +
@@ -967,9 +1096,9 @@ function viewDesigners(cur){
         const avg = o.cy.length ? (o.cy.reduce((a, b) => a + b, 0) / o.cy.length).toFixed(1) : '—'
         const rn = risks.filter(r => deHas(r.t, name)).length
         const top = Array.from(o.types.entries()).sort((a, b) => b[1] - a[1])[0]
-        return '<tr data-drow="' + esc(name) + '"><td style="color:var(--ink);font-weight:500">' + esc(name) + '</td><td class="num">' + o.n + '</td><td class="num">' + o.dn + '</td><td class="num">' + rate + '%</td><td class="num">' + avg + '</td><td class="num">' + fmt(o.fin) + '</td><td class="num">' + o.op + '</td><td class="num"' + (rn ? ' style="color:#c0392b"' : '') + '>' + rn + '</td><td>' + (top ? '<span class="tag">' + esc(top[0]) + '</span>' : '—') + '</td></tr>'
+        return '<tr data-drow="' + esc(name) + '"><td style="color:var(--ink);font-weight:500">' + esc(name) + (name === lead ? ' <span class="ltag">组长</span>' : '') + '</td><td class="num">' + o.n + '</td><td class="num">' + o.dn + '</td><td class="num">' + rate + '%</td><td class="num">' + avg + '</td><td class="num">' + fmt(o.fin) + '</td><td class="num">' + o.op + '</td><td class="num"' + (rn ? ' style="color:#c0392b"' : '') + '>' + rn + '</td><td>' + (top ? '<span class="tag">' + esc(top[0]) + '</span>' : '—') + '</td></tr>'
       }).join('') + '</table></div></div>'
-  return toolbar() + detail + (P.who ? '<div class="ch" style="margin:6px 2px 10px"><h3 style="margin:0;font-size:13px;color:var(--ink2)">全部设计师</h3></div>' : '') + '<div class="dgrid" style="margin-bottom:16px">' + cards + '</div>' + compare
+  return toolbar() + (P.who ? '' : leadCard(cur)) + detail + (P.who ? '<div class="ch" style="margin:6px 2px 10px"><h3 style="margin:0;font-size:13px;color:var(--ink2)">全部设计师</h3></div>' : '') + '<div class="dgrid" style="margin-bottom:16px">' + cards + '</div>' + compare
 }
 
 /* ---------- 图表 ---------- */
@@ -1036,40 +1165,6 @@ function stackLegend(stats, names, id){
   if (!el) return
   el.innerHTML = keys.map(k => '<span class="lg"><b style="background:' + stColor(k) + '"></b>' + esc(k) + '</span>').join('')
 }
-function treeOption(root){
-  return {
-    animation:false,
-    tooltip:{...TIP, trigger:'item', triggerOn:'mousemove', confine:true, formatter:p => {
-      const d = p.data || {}
-      if (d.tid) {
-        const t = B.find(x => x.id === d.tid)
-        return t ? '<b>' + esc(t.t) + '</b><br>' + esc(t.de || '—') + ' · ' + esc(t.s) + ' · ' + Math.round(t.p * 100) + '%' : esc(d.name)
-      }
-      return '<b>' + esc(d.name) + '</b>' + (d.value ? '<br>' + d.value + ' 项' : '')
-    }},
-    series:[{type:'tree', data:[root], orient:'LR', top:8, bottom:12, left:96, right:210, roam:true,
-      symbol:'circle', symbolSize:7, initialTreeDepth:3, expandAndCollapse:true, animationDuration:0,
-      label:{position:'left', verticalAlign:'middle', align:'right', distance:7, fontSize:12, color:'#42506b', formatter:p => p.data.short || p.name},
-      leaves:{label:{position:'right', verticalAlign:'middle', align:'left', distance:7, fontSize:11.5, color:'#8492a8'}},
-      lineStyle:{color:'#dde6f3', width:1.2},
-      emphasis:{focus:'descendant', itemStyle:{borderColor:'#2f6bff', borderWidth:2}}
-    }]
-  }
-}
-function treemapOption(data){
-  return {
-    animation:false,
-    tooltip:{...TIP, formatter:p => '<b>' + esc(p.name) + '</b><br>' + p.value + ' 项'},
-    color:PALETTE,
-    series:[{type:'treemap', left:0, right:0, top:0, bottom:0, roam:false, nodeClick:false,
-      breadcrumb:{show:false}, width:'100%', height:'100%',
-      itemStyle:{borderColor:'#fff', borderWidth:2, gapWidth:2},
-      label:{fontSize:12, color:'#fff', overflow:'truncate', formatter:p => p.name},
-      upperLabel:{show:false},
-      levels:[{itemStyle:{borderWidth:0, gapWidth:3}}, {itemStyle:{borderWidth:1, borderColor:'#fff'}}],
-      data:data}]
-  }
-}
 function drawCharts(cur){
   if (!window.echarts) return
   if (P.v === 'overview') {
@@ -1087,16 +1182,6 @@ function drawCharts(cur){
     const names = Array.from(stats.keys()).sort((a, b) => stats.get(b).n - stats.get(a).n)
     mk('cWho', stackOption(stats, names))
     stackLegend(stats, names, 'whoLegend')
-  } else if (P.v === 'tree') {
-    const root = treeData(cur.view)
-    const t = mk('cTree', treeOption(root))
-    if (t) t.on('click', p => { if (p.data && p.data.tid) openTask(p.data.tid) })
-    const tm = new Map()
-    groupBy(cur.view, t2 => G(t2.d)).forEach(([dept, cnt]) => {
-      const kids = groupBy(cur.view.filter(t2 => G(t2.d) === dept), typeFirst).map(([k, v]) => ({name:k, value:v}))
-      tm.set(dept, {name:dept, value:cnt, children:kids})
-    })
-    mk('cTreeMap', treemapOption(Array.from(tm.values()).sort((a, b) => b.value - a.value)))
   } else if (P.v === 'designers') {
     if (P.who) {
       const l = cur.preWho.filter(t => deHas(t, P.who))
@@ -1208,6 +1293,14 @@ function bind(cur){
   const clr = $('#clr')
   if (clr) clr.onclick = () => { P.st = ''; P.dept = ''; P.who = ''; P.q = ''; P.page = 0; P.dpage = 0; render() }
   $$('#view [data-gdone]').forEach(b => b.onclick = () => { P.gdone = !P.gdone; render() })
+  $$('#view [data-psort]').forEach(b => b.onclick = () => {
+    const k = b.dataset.psort || ''
+    if (P.psort === k) return
+    P.psort = k
+    render()
+  })
+  const exb = $('#expBoard')
+  if (exb) exb.onclick = exportBoardJpg
   $$('#view [data-pg]').forEach(b => b.onclick = () => {
     const pg = +b.dataset.page
     if (b.dataset.pg === 'main') P.page = pg; else P.dpage = pg
@@ -1255,8 +1348,7 @@ function render(){
   const cur = slice()
   view.innerHTML =
     P.v === 'overview' ? viewOverview(cur) :
-    P.v === 'schedule' ? viewSchedule(cur) :
-    P.v === 'tree' ? viewTree(cur) : viewDesigners(cur)
+    P.v === 'schedule' ? viewSchedule(cur) : viewDesigners(cur)
   bind(cur)
   drawCharts(cur)
   if (hadQ) {
@@ -1271,7 +1363,6 @@ function initChrome(){
   if (tabs) tabs.onclick = e => {
     const b = e.target.closest('[data-v]'); if (!b) return
     P.v = b.dataset.v
-    history.replaceState(null, '', '#' + P.v)
     render()
   }
   const seg = $('#seg')
@@ -1292,8 +1383,6 @@ function initChrome(){
   })
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer() })
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !S.loading && B.length) reloadData() })
-  const hv = (location.hash || '').replace('#', '')
-  if (['overview','schedule','tree','designers'].indexOf(hv) >= 0) P.v = hv
 }
 initChrome()
 </script>
