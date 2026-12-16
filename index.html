@@ -504,12 +504,12 @@ body[data-mode="edit"] #tabs{display:none}
 .wk-prog{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:var(--mut)}
 .wk-prog b{color:var(--ink);font-size:14px}
 .wk-prog .wst{font-weight:700}
-.wk input.wsl{width:100%;height:20px;accent-color:var(--c,var(--brand));cursor:pointer;margin:0}
-.wk input.wsl::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--c,var(--brand)) 0%,var(--c,var(--brand)) var(--fill,0%),#e6ebf5 var(--fill,0%),#e6ebf5 100%)}
-.wk input.wsl::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--brand));margin-top:-5px;box-shadow:0 2px 6px rgba(15,27,51,.25)}
-.wk input.wsl::-moz-range-track{height:6px;border-radius:999px;background:#e6ebf5}
-.wk input.wsl::-moz-range-progress{height:6px;border-radius:999px;background:var(--c,var(--brand))}
-.wk input.wsl::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--brand))}
+input.wsl{width:100%;height:20px;accent-color:var(--c,var(--brand));cursor:pointer;margin:0}
+input.wsl::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--c,var(--brand)) 0%,var(--c,var(--brand)) var(--fill,0%),#e6ebf5 var(--fill,0%),#e6ebf5 100%)}
+input.wsl::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--brand));margin-top:-5px;box-shadow:0 2px 6px rgba(15,27,51,.25)}
+input.wsl::-moz-range-track{height:6px;border-radius:999px;background:#e6ebf5}
+input.wsl::-moz-range-progress{height:6px;border-radius:999px;background:var(--c,var(--brand))}
+input.wsl::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--c,var(--brand))}
 .wk-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:9px}
 .wk-actions .wbtn{flex:none}
 .wk-actions .sp{flex:1}
@@ -742,6 +742,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .a2title{color:var(--ink)}
 .arow2.lv-over .atag{animation:alBlink 2.2s ease-in-out infinite}
 @keyframes alBlink{50%{opacity:.72}}
+/* 预警卡片红点：反复闪烁，强调提醒 */
+.arow2 .atag::before{display:inline-block;animation:aDotBlink 1.15s ease-in-out infinite}
+.arow2.lv-over .atag::before{animation-duration:.85s}
+@keyframes aDotBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.18;transform:scale(.5)}}
 td.due.late{color:#b4281f}
 
 /* 动效 */
@@ -924,6 +928,122 @@ body[data-mode="edit"] .hd-sep{display:block}
 :root[data-theme="dark"] .ferr{background:#3a1d1f;color:#ffb4ab;border-color:#5a2d2d}
 :root[data-theme="dark"] .warnbar{background:#3a2e12;color:#ffd58a;border-color:#5a4a1d}
 .toast{z-index:300}
+
+/* ============ 编辑任务卡：还原老版样式（参考 index.html） ============ */
+#md .mbox.editbox{width:min(720px,96vw);padding:0;display:flex;flex-direction:column;overflow:hidden;max-height:90vh}
+#md .editbox .mhd{flex:none;position:sticky;top:0;z-index:5;background:#fff;padding:22px 30px 14px;margin:0;border-bottom:1px solid var(--line)}
+#md .editbox .fgrid{flex:1 1 auto;min-height:0;overflow-y:auto;padding:18px 30px;margin:0}
+#md .editbox .mfoot{flex:none;position:sticky;bottom:0;z-index:5;background:#fff;padding:14px 30px 18px;margin:0;border-top:1px solid var(--line)}
+#md .mbox{width:min(720px,96vw);padding:26px 30px}
+#md .mhd{margin-bottom:16px}
+#md .mhd h3{font-size:15.5px}
+#md .mhd .sub{font-size:12.5px;color:var(--mut)}
+/* 两列表单、灰色小字标签（老版 .fm label），隐藏必填星号 */
+#md .fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+#md .fld{gap:4px}
+#md .fld label{font-size:12px;font-weight:400;color:var(--mut)}
+#md .fld label i{display:none}
+#md .fld input[type=text],#md .fld input[type=date],#md .fld input[type=number],#md .fld select,#md .fld textarea,#md .cmb input,#md .msb{font-size:15px;padding:8px 12px;border-radius:8px;min-height:40px}
+#md .sr input[type=text],#md .sr input[type=date]{height:36px;font-size:14px;padding:6px 10px}
+/* 开始/完成时间 + 添加阶段 同一行（老版 .trow） */
+#md .trow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;grid-column:1/-1}
+#md .trow button{height:36px;padding:0 12px;white-space:nowrap}
+/* 老版浅灰圆角阶段卡片：阶段名跨两行、日期两列、底部 sm2 行 */
+#md .stages{gap:8px}
+#md .sr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--bg);align-items:center;transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s}
+#md .sr .sl_l{grid-column:1/-1;margin-top:0}
+#md .sr .sm2{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#md .sr .sm2 label{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:4px}
+#md .sr .sm2 .sdu{font-size:12px;color:var(--mut);margin:0;min-width:34px}
+#md .sr .sm2 select{width:auto;height:30px;font-size:12px;padding:2px 6px;margin:0;flex:none}
+#md .sr .sm2 .sdel{width:auto;height:30px;padding:0 9px;font-size:12.5px;border-radius:8px}
+#md .sr .sm2 .sdone{white-space:nowrap}
+/* 阶段卡片浮动起来的特效 */
+#md .stages .sr:hover{transform:translateY(-3px);box-shadow:0 12px 26px -14px rgba(15,27,51,.42);border-color:#c4d6ff}
+/* 优先级快捷方块 */
+#md .prbtns{display:flex;gap:8px}
+#md .prbtn{flex:1;height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink2);font-size:14px;font-weight:600;transition:.15s}
+#md .prbtn:hover{border-color:var(--brand);color:var(--brand)}
+#md .prbtn.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 14px -7px rgba(47,107,255,.8)}
+/* 周期行：老版内联风格 */
+#md .cyrow{display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin:0}
+#md .cyrow b{color:var(--brand)}
+#md .cyrow button{height:30px}
+/* 多选 / 下拉面板老版紧凑阴影 */
+#md .msp,#md .clst{border-radius:10px;box-shadow:0 10px 26px rgba(15,27,51,.22)}
+/* 弹窗浮动出现（强化浮起手感） */
+#md .mask{animation:fadeIn .22s ease both}
+#md .mbox{animation:popIn .4s cubic-bezier(.2,.9,.24,1.12) both}
+
+/* ============ 交互增强：全部卡片悬浮 + 移动端防重叠 ============ */
+/* 填报任务卡：统一的悬浮抬起手感（所有卡片生效） */
+.wgrid>.wk{transition:transform .26s var(--ease),box-shadow .26s var(--ease),border-color .2s}
+.wgrid>.wk:hover{transform:translateY(-5px);box-shadow:0 22px 44px -20px rgba(13,23,48,.5),0 0 0 1px #cdd9f0;border-color:#a9c7ff;z-index:2}
+.wgrid>.wk:hover::before{width:6px}
+
+/* 图标 / 按钮 / 头像 / 分段控件：窄屏不被挤压变形或彼此重叠 */
+.iconbtn,.navb,.idchip,.wbtn,.seg,.tabs,.back,.prbtn{flex:none}
+.plabel{flex:none}
+.idtx b,.idtx i{max-width:120px}
+
+/* 详情抽屉进度条：与工作填报共用 wsl 组件 */
+input.wsl.dslider{height:22px;margin-top:2px}
+input.wsl.dslider:active::-webkit-slider-thumb{transform:scale(1.2)}
+
+/* 中等屏幕（含填报页顶部红框区）：顶部区块分行、占满宽度，杜绝越位重叠 */
+@media(max-width:1180px){
+  .hd2{flex-wrap:wrap;row-gap:8px}
+  .hd2 .hd-title{flex:1 1 100%}
+  .hd2 .period{margin-left:0;width:100%;justify-content:flex-start;flex-wrap:wrap;row-gap:6px}
+  .meta{flex-wrap:wrap;row-gap:8px;justify-content:flex-end}
+  .tools{flex-wrap:nowrap}
+  .tools .sync{display:none}
+  .hd-sep{display:none}
+}
+
+/* 手机：单列、控件自适应，文字不重叠 */
+@media(max-width:720px){
+  .brand h1{font-size:16px;white-space:normal;line-height:1.2}
+  .brand .bt{display:none}
+  .hd{gap:8px;padding:10px 0}
+  .meta{gap:8px;justify-content:flex-start}
+  .period{gap:6px}
+  .seg button{padding:5px 8px;font-size:13px}
+  .plabel{min-width:88px;font-size:13px}
+  .idchip{padding:3px 8px 3px 3px}
+  .idtx b,.idtx i{max-width:76px}
+  .ev-filters{flex-wrap:wrap;gap:8px}
+  .ev-filters .sel,.ev-filters input{min-width:0;flex:1 1 140px}
+  .wgrid{grid-template-columns:1fr}
+  .arows{grid-template-columns:1fr}
+  .dgrid2{grid-template-columns:1fr}
+  #md .fgrid{grid-template-columns:1fr}
+  #md .trow{grid-template-columns:1fr 1fr;gap:8px}
+  #md .trow button{grid-column:1/-1}
+  #md .mbox{padding:20px 16px}
+  .mfoot .right{display:flex;gap:8px}
+  .panel{padding:20px 16px 32px}
+}
+/* 头部换行时必须解除固定高度，否则换行内容溢出压住下一行（覆盖第792行 .hd{height:68px}） */
+@media(max-width:1180px){
+  .hd{height:auto!important;align-items:flex-start;flex-wrap:wrap;row-gap:10px;padding:8px 0}
+  .meta{margin-left:auto;justify-content:flex-start;flex-wrap:wrap;row-gap:8px}
+}
+/* 超窄手机：头部整块换行，头像不与标题重叠 */
+@media(max-width:480px){
+  .hd{row-gap:10px}
+  .brand{flex:1 1 100%}
+  .meta{flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap;row-gap:8px;gap:6px}
+  .meta .vsep{display:none}
+  .meta .wr-mode,.meta #globalNew{height:32px!important;font-size:13px}
+  .tools{flex-wrap:wrap;padding:2px 4px}
+  .tools .sync{display:none}
+  .tools .iconbtn{width:26px;height:26px}
+  .period{width:100%;justify-content:space-between}
+  .seg{max-width:100%;flex:1 1 auto;overflow-x:auto}
+  .seg button{padding:5px 7px}
+  .plabel{min-width:80px;font-size:12px}
+}
 </style>
 </head>
 <body data-mode="edit">
@@ -1058,12 +1178,21 @@ function wdays(a, b){
   while (d < b) { d = addD(d, 1); if (isWork(d)) n++ }
   return n
 }
+/* 从起始日往后推 n 个工作日，返回日期（使周期快捷按钮天数与 wdays 显示一致） */
+function addWorkdays(a, n){
+  if (!a) return a
+  let d = a, c = 0, guard = 0
+  while (c < n && guard++ < 400) { d = addD(d, 1); if (isWork(d)) c++ }
+  return d
+}
 
 /* ---------- 状态 ---------- */
 const ST_ALL = ['审核中','进行中','待启动','已完成','已暂停']
 const SC = {'已完成':'#12a05e','进行中':'#2f6bff','审核中':'#e8981f','待启动':'#8a97ad','已暂停':'#dd4b3e','待修改':'#8b5cf6','已转交':'#0ea5e9','已延期':'#d97706'}
 const stColor = s => SC[s] || '#94a0b3'
 const si = s => { const i = ST_ALL.indexOf(s); return i < 0 ? ST_ALL.length : i }
+const PRI_ALL = ['高', '中', '低']
+const pri = t => { const i = PRI_ALL.indexOf(t.pr); return i < 0 ? PRI_ALL.length : i }   /* 高优先级排最前 */
 const isDone = t => t.s === '已完成'
 const open_ = t => !['已完成','已暂停','已转交'].includes(t.s)
 const warn_ = t => ['进行中','审核中'].includes(t.s)
@@ -1090,7 +1219,8 @@ function norm(r){
     a: (r.a || '').slice(0,10), b: (r.b || '').slice(0,10),
     de: r.de || '', r: r.r || '', f: !!r.f, note: r.note || '', pr: r.pr || '', path: r.path || '',
     rm: Array.isArray(rm) ? rm : [], stages: Array.isArray(st) ? st : [],
-    created: (r.created_at || '').slice(0,10)
+    created: (r.created_at || '').slice(0,10),
+    updated: r.updated_at || ''   /* 数据库更新时间（若该列存在） */
   }
 }
 async function loadTasks(){
@@ -1122,7 +1252,7 @@ async function loadEvents(){
       from += 1000
     }
     EVENTS_OK = true
-    EV = rows.map(e => ({id: e.id, tid: e.tid, kind: e.kind || 'submit', d: e.at ? evDate(e.at) : ''}))
+    EV = rows.map(e => ({id: e.id, tid: e.tid, kind: e.kind || 'submit', d: e.at ? evDate(e.at) : '', at: e.at || ''}))
     return true
   } catch (e) { EVENTS_OK = false; return false }
 }
@@ -1131,7 +1261,7 @@ async function logEvent(tid, kind){
   try {
     const {data, error} = await sb.from('task_events').insert({tid: String(tid), kind}).select()
     if (error) { console.warn('流水写入失败', error); return false }
-    if (data && data[0]) EV.push({id: data[0].id, tid: data[0].tid, kind: data[0].kind || kind, d: evDate(data[0].at) || TD()})
+    if (data && data[0]) EV.push({id: data[0].id, tid: data[0].tid, kind: data[0].kind || kind, d: evDate(data[0].at) || TD(), at: data[0].at || new Date().toISOString()})
     return true
   } catch (e) { return false }
 }
@@ -1569,11 +1699,12 @@ function boardKey(t){
 function sortBoard(list){
   const arr = list.slice()
   const byT = (a, b) => String(a.t).localeCompare(String(b.t), 'zh-CN')
-  if (P.psort === 'ty') return arr.sort((a, b) => typeFirst(a).localeCompare(typeFirst(b), 'zh-CN') || byT(a, b) || firstDe(a).localeCompare(firstDe(b), 'zh-CN'))
-  if (P.psort === 'de') return arr.sort((a, b) => firstDe(a).localeCompare(firstDe(b), 'zh-CN') || byT(a, b) || typeFirst(a).localeCompare(typeFirst(b), 'zh-CN'))
-  if (P.psort === 'st') return arr.sort((a, b) => (si(a.s) - si(b.s)) || byT(a, b))
-  if (P.psort === 'tm') return arr.sort((a, b) => String(a.b || '9999-99-99').localeCompare(String(b.b || '9999-99-99')) || byT(a, b))
-  return arr.sort((a, b) => byT(a, b) || typeFirst(a).localeCompare(typeFirst(b), 'zh-CN') || firstDe(a).localeCompare(firstDe(b), 'zh-CN'))
+  const pFirst = (a, b) => pri(a) - pri(b)   /* 高优先级排最前 */
+  if (P.psort === 'ty') return arr.sort((a, b) => pFirst(a, b) || typeFirst(a).localeCompare(typeFirst(b), 'zh-CN') || byT(a, b) || firstDe(a).localeCompare(firstDe(b), 'zh-CN'))
+  if (P.psort === 'de') return arr.sort((a, b) => pFirst(a, b) || firstDe(a).localeCompare(firstDe(b), 'zh-CN') || byT(a, b) || typeFirst(a).localeCompare(typeFirst(b), 'zh-CN'))
+  if (P.psort === 'st') return arr.sort((a, b) => pFirst(a, b) || (si(a.s) - si(b.s)) || byT(a, b))
+  if (P.psort === 'tm') return arr.sort((a, b) => pFirst(a, b) || String(a.b || '9999-99-99').localeCompare(String(b.b || '9999-99-99')) || byT(a, b))
+  return arr.sort((a, b) => pFirst(a, b) || byT(a, b) || typeFirst(a).localeCompare(typeFirst(b), 'zh-CN') || firstDe(a).localeCompare(firstDe(b), 'zh-CN'))
 }
 function pendingBoard(cur){
   const span = boardSpan(cur), a = span[0], b = span[1]
@@ -1866,6 +1997,16 @@ function drawCharts(cur){
 
 /* ---------- 详情抽屉 ---------- */
 function closeDrawer(){ $('#drawer').innerHTML = '' }
+/* 日期时间显示：YYYY-MM-DD HH:mm */
+const fmtDT = s => {
+  if (!s) return '—';
+  const d = new Date(s);
+  if (isNaN(d)) return String(s).slice(0, 16) || '—';
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+};
+/* 操作流水文案 */
+const KIND_TXT = { create: '新增任务', new: '新增任务', submit: '提交审核', update: '修改信息' };
 function copyText(txt){
   const done = () => toast('已复制')
   const fb = () => {
@@ -1886,9 +2027,18 @@ function openTask(id){
   const st = t.stages || []
   const due = dueOf(t), risk = riskOf(t)
   const pct = Math.round(clamp(t.p, 0, 1) * 100)
+  /* 提交 / 修改记录：数据库流水 + 本次会话内的本地记录（拖动进度、编辑保存等） */
+  const evs = EV.filter(e => String(e.tid) === String(t.id))
+    .map(e => ({ at: e.at || e.d, txt: KIND_TXT[e.kind] || '操作' }))
+  const local = (t._hist || []).map(h => ({ at: h.at, txt: h.txt }))
+  const recs = evs.concat(local)
+    .filter(r => r.at)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))
+    .slice(0, 10)
+  const lastUpd = t.updated || (recs[0] && recs[0].at) || t.created || ''
   $('#drawer').innerHTML = '<div class="mask" id="mask"><div class="panel">' +
     '<button class="pclose" id="pclose" aria-label="关闭">✕</button>' +
-    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + pill(t.s) +
+    '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span id="dTopStat">' + pill(t.s) + '</span>' +
       (t.pr ? '<span class="pill" style="color:#c0392b;background:#fdeceb;border:1px solid #f6d5d2">' + esc(t.pr) + ' 优先级</span>' : '') +
       (t.f ? '<span class="tag">走流程</span>' : '') + '</div>' +
     '<h2>' + esc(t.t) + '</h2>' +
@@ -1902,21 +2052,58 @@ function openTask(id){
       '<div class="dfield"><span>周期（工作日）</span><b class="num">' + (cyc(t) == null ? '—' : cyc(t) + ' 天') + '</b></div>' +
       '<div class="dfield"><span>定稿数量</span><b class="num">' + (t.n == null ? '—' : t.n) + '</b></div>' +
     '</div>' +
-    '<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;font-size:13px;color:#8492a8;margin-bottom:5px"><span>当前进度</span><span class="num">' + pct + '%</span></div><div class="pg" style="height:7px"><i style="width:' + pct + '%;background:' + stColor(t.s) + '"></i></div></div>' +
+    '<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#8492a8;margin-bottom:5px"><span>当前进度 <b style="font-weight:400;color:#aab6c9">（可拖动调整）</b></span><span><b class="num" id="dPct" style="color:var(--ink);font-size:14px">' + pct + '%</b> <span id="dStat" style="margin-left:6px">' + pill(t.s) + '</span></span></div>' +
+      '<input type="range" class="wsl dslider" id="dSlider" min="0" max="100" step="5" value="' + pct + '" style="--fill:' + pct + '%;--c:' + stColor(t.s) + '" title="拖动更新进度：0% 待启动 / 1–99% 进行中 / 100% 已完成">' +
+      '</div>' +
     (risk ? '<div style="margin-top:12px;font-size:14px;color:' + (risk.over ? '#c0392b' : '#b9770c') + ';background:' + (risk.over ? '#fdf0ee' : '#fff8ec') + ';border-radius:9px;padding:9px 11px">' + (risk.over ? '已逾期' : '临近截止') + '：' + riskText(risk) + (risk.label ? ' · ' + esc(risk.label) : '') + '（截止 ' + risk.end + ' 18:00）</div>' : '') +
     (st.length ? '<div class="sect"><h4>阶段时间</h4>' + st.map((x, i) => '<div class="step"><i class="sdot ' + (x.d ? 'done' : '') + '"></i><div><b>' + esc(x.l || ('阶段' + (i + 1))) + (x.d ? ' · 已完成' : '') + '</b><span>' + (x.a || '?') + ' → ' + (x.b || '?') + ' · ' + (wdays(x.a, x.b) == null ? '—' : wdays(x.a, x.b) + ' 天') + '</span></div></div>').join('') + '</div>' : '') +
     (t.note ? '<div class="sect"><h4>工作描述 / 备注</h4><div class="note">' + esc(t.note) + '</div></div>' : '') +
     (t.path ? '<div class="sect"><h4>项目文件夹</h4><div class="pathrow"><code title="' + esc(t.path) + '">' + esc(t.path) + '</code><button class="copy" data-copy="' + esc(t.path) + '">复制</button></div></div>' : '') +
     '<div class="sect"><h4>其他信息</h4><div class="dgrid2" style="margin:0">' +
-      '<div class="dfield"><span>任务编号</span><b>' + esc(t.id) + '</b></div>' +
       '<div class="dfield"><span>创建时间</span><b class="num">' + (t.created || '—') + '</b></div>' +
+      '<div class="dfield"><span>最近更新时间</span><b class="num">' + fmtDT(lastUpd) + '</b></div>' +
       '<div class="dfield"><span>最近截止点</span><b class="num">' + (due ? due.end : '—') + '</b></div>' +
-      '<div class="dfield"><span>提醒设置</span><b>' + (t.rm && t.rm.length ? t.rm.map(h => h + ' 小时前').join('、') : '默认') + '</b></div>' +
     '</div></div>' +
+    '<div class="sect"><h4>提交修改记录</h4>' +
+      (recs.length ? recs.map(r => '<div class="step"><i class="sdot' + (r.done ? ' done' : '') + '"></i><div><b>' + esc(r.txt) + '</b><span>' + fmtDT(r.at) + '</span></div></div>').join('')
+        : '<div style="font-size:14px;color:var(--mut)">暂无提交或修改记录</div>') +
+    '</div>' +
     '</div></div>'
   $('#pclose').onclick = closeDrawer
   $('#mask').onclick = e => { if (e.target.id === 'mask') closeDrawer() }
   $$('[data-copy]').forEach(b => b.onclick = () => copyText(b.dataset.copy))
+  /* 详情进度条：与工作填报同一组件，拖动即时更新百分比/状态/颜色，松手保存并同步全部数据
+     注意：patch / guardSlider / stByP 定义在第二个 <script> 的 IIFE 内，此处必须走 window.WRBridge 桥接 */
+  const dsl = $('#dSlider');
+  const W = window.WRBridge;
+  if (dsl) {
+    const stOf = p => W ? W.stByP(p) : (p >= 100 ? '已完成' : p > 0 ? '进行中' : '待启动');
+    const onval = v => {
+      const dp = $('#dPct'); if (dp) dp.textContent = v + '%';
+      const ns = stOf(v), col = stColor(ns);
+      const ds = $('#dStat'); if (ds) ds.innerHTML = pill(ns);
+      const dts = $('#dTopStat'); if (dts) dts.innerHTML = pill(ns);
+      dsl.style.setProperty('--fill', v + '%');
+      dsl.style.setProperty('--c', col);
+    };
+    const oncommit = async v => {
+      const ns = stOf(v);
+      let ok = true;
+      if (W && W.patch) ok = await W.patch(t, { p: v / 100, s: ns }, false);
+      else { t.p = v / 100; t.s = ns; if (typeof render === 'function') render(); }
+      if (ok) {
+        toast('进度 ' + v + '% → ' + ns);
+        openTask(t.id);   /* 用最新数据重开抽屉，同步周期/预警/状态等全部字段 */
+      }
+    };
+    if (W && W.guardSlider) W.guardSlider(dsl, onval, oncommit);
+    else {
+      /* 桥接未就绪时的兜底：直接绑定 input/change */
+      dsl.onclick = ev => ev.stopPropagation();
+      dsl.oninput = () => onval(+dsl.value);
+      dsl.onchange = () => oncommit(+dsl.value);
+    }
+  }
 }
 
 /* ---------- 提示 ---------- */
@@ -2110,7 +2297,7 @@ initChrome()
   const WR = {
     role: localStorage.getItem(ROLE_K) || '',
     user: localStorage.getItem(USER_K) || '',
-    eSt: '', eQ: '', eWho: '', eSort: 'due', eDir: 1, ePage: 0, hl: null
+    eSt: '', eQ: '', eWho: '', eSort: 'st', eDir: 1, ePage: 0, hl: null
   };
   let CFG = { add: { ty: [], d: [], r: [], de: [] }, del: { ty: [], d: [], r: [], de: [] } };
   let fired = LS.get('fired', {});
@@ -2196,6 +2383,8 @@ initChrome()
     const dir = WR.eDir;
     const due = t => t.b || t.a || '9999-12-31';
     l.sort((x, y) => {
+      const px = pri(x), py = pri(y);   /* 高优先级卡片始终排最前 */
+      if (px !== py) return px - py;
       let vx, vy;
       if (WR.eSort === 'ty') { vx = splitMulti(x.ty)[0] || 'zz'; vy = splitMulti(y.ty)[0] || 'zz'; }
       else if (WR.eSort === 'de') { vx = stripName(splitMulti(x.de)[0]) || 'zz'; vy = stripName(splitMulti(y.de)[0]) || 'zz'; }
@@ -2203,6 +2392,7 @@ initChrome()
       else { vx = due(x); vy = due(y); }
       if (vx < vy) return -1 * dir;
       if (vx > vy) return 1 * dir;
+      if (WR.eSort === 'st') { const dx = due(x), dy = due(y); return dx < dy ? -1 * dir : dx > dy ? 1 * dir : 0; }
       return 0;
     });
     return l;
@@ -2343,6 +2533,13 @@ initChrome()
     }
   }
   window.WRRender = editView;
+  /* 供上方看板脚本（详情抽屉等）跨作用域调用的桥接：进度拖动 / 保存 / 状态换算
+     用箭头函数惰性转发，避免 stByP（const）在此处提前求值触发 TDZ */
+  window.WRBridge = {
+    patch: (t, fields, msg) => patch(t, fields, msg),
+    guardSlider: (el, onval, oncommit) => guardSlider(el, onval, oncommit),
+    stByP: p => stByP(p)
+  };
 
   function bindEdit() {
     const ha = $('#hdActions');
@@ -2366,7 +2563,7 @@ initChrome()
       const jump = e.target.closest('[data-jump]');
       if (jump) { e.stopPropagation(); jumpToTask(jump.dataset.jump); return; }
       const est = e.target.closest('[data-est]');
-      if (est) { WR.eSt = est.dataset.est; WR.ePage = 0; render(); return; }
+      if (est) { WR.eSt = est.dataset.est; if (!WR.eSt) WR.eSort = 'st'; WR.ePage = 0; render(); return; }
       const epg = e.target.closest('[data-epg]');
       if (epg && !epg.disabled) { WR.ePage = +epg.dataset.epg; render(); return; }
       const pathBtn = e.target.closest('[data-path]');
@@ -2471,6 +2668,16 @@ initChrome()
       return false;
     }
     if (sub) { await logEvent(t.id, 'submit'); render(); }
+    /* 记录本次修改（供详情抽屉「提交修改记录」与「最近更新时间」展示） */
+    try {
+      const txt = (fields.s && fields.s !== old.s) ? '状态改为「' + fields.s + '」'
+        : (fields.p != null && fields.p !== old.p) ? '进度调整为 ' + Math.round(clamp(fields.p, 0, 1) * 100) + '%'
+        : '修改信息';
+      const now = new Date().toISOString();
+      (t._hist = t._hist || []).push({ at: now, txt });
+      t.updated = now;
+      if (fields.s !== '审核中') logEvent(t.id, 'update');
+    } catch (e) {}
     if (msg !== false) toast(typeof msg === 'string' ? msg : '已更新');
     return true;
   }
@@ -2664,12 +2871,11 @@ ${gp(byS('待启动'), t => t, lf, 40, '待启动项目')}`;
     const tySel = splitMulti(x.ty);
     let ST = JSON.parse(JSON.stringify(x.stages || []));
 
-    $('#md').innerHTML = `<div class="mask"><div class="mbox">
+    $('#md').innerHTML = `<div class="mask"><div class="mbox editbox">
       <div class="mhd"><h3>${isNew ? '新建任务' : '编辑任务'}</h3>
-        <span class="sub">${isLead() ? '可指派多位设计师' : '设计师：' + esc(WR.user)}</span>
         <button class="x" id="no">✕</button></div>
       <div class="fgrid">
-        <div class="fld full"><label>项目名称 <i>*</i></label><input id="f_t" value="${esc(x.t)}" placeholder="例如：XX 品牌发布会主视觉"></div>
+        <div class="fld full"><label>项目名称 <i>*</i></label><input type="text" id="f_t" value="${esc(x.t)}" placeholder="例如：XX 品牌发布会主视觉"></div>
 
         <div class="fld"><label>设计类型（可多选） <i>*</i></label>
           <div class="msl" id="f_ty"><div class="msb"></div><div class="msp">
@@ -2686,34 +2892,35 @@ ${gp(byS('待启动'), t => t, lf, 40, '待启动项目')}`;
           </div></div>` : `<input id="f_de" value="${esc(x.de || WR.user)}" disabled>`}
           <div class="fel"></div></div>
 
-        <div class="fld"><label>开始时间 <i>*</i></label><input type="date" id="f_a" value="${x.a || ''}"><div class="fel"></div></div>
-        <div class="fld"><label>计划完成时间</label><input type="date" id="f_b" value="${x.b || ''}"></div>
+        <div class="trow">
+          <div class="fld"><label>开始时间 <i>*</i></label><input type="date" id="f_a" value="${x.a || ''}"><div class="fel"></div></div>
+          <div class="fld"><label>计划完成时间</label><input type="date" id="f_b" value="${x.b || ''}"></div>
+          <button type="button" class="wbtn sm" id="addSt" title="添加阶段时间（审核 / 修改 / 终稿分段）">＋ 添加阶段</button>
+        </div>
 
-        <div class="fld full"><button type="button" class="sadd" id="addSt">＋ 添加阶段时间（审核 / 修改 / 终稿分段）</button>
-          <div class="stages" id="stl" style="margin-top:8px"></div>
+        <div class="fld full">
+          <div class="stages" id="stl"></div>
           <div class="cfg-note" id="stn" hidden>已启用阶段时间：起止由阶段自动计算，周期为各阶段工作日之和，每个未完成阶段结束日单独预警。</div>
         </div>
 
-        <div class="fld full"><label>快捷周期</label><div class="chks">
+        <div class="fld full cyrow">周期：<b id="cy">—</b>
           ${[[1, '1天'], [2, '2天'], [3, '3天'], [7, '1周'], [14, '2周']].map(([d, k]) => `<button type="button" class="wbtn sm" data-c="${d}">${k}</button>`).join('')}
-          <span class="cfg-note" style="margin:0">当前周期：<b id="cy" style="color:var(--ink2)">—</b></span>
-        </div></div>
+        </div>
 
         <div class="fld"><label>进展状态</label><select id="f_s">${sel(ST_ALL, x.s)}</select></div>
-        <div class="fld"><label>优先级</label><select id="f_pr"><option value=""></option>${sel(['高', '中', '低'], x.pr)}</select></div>
+        <div class="fld"><label>优先级</label>
+          <div class="prbtns" id="prBtns">${['高', '中', '低'].map(pv => `<button type="button" class="prbtn ${x.pr === pv ? 'on' : ''}" data-pr="${pv}">${pv}</button>`).join('')}</div>
+          <input type="hidden" id="f_pr" value="${esc(x.pr || '')}">
+        </div>
 
         <div class="fld"><label>进度 <b id="pv_" style="color:var(--brand)">${Math.round((+x.p || 0) * 100)}%</b></label>
           <div class="sl"><input type="range" id="f_p" min="0" max="100" step="5" value="${Math.round((+x.p || 0) * 100)}"></div></div>
         <div class="fld"><label>定稿数量 <i>*</i></label><input type="number" id="f_n" min="1" step="1" value="${x.n == null ? '' : x.n}"><div class="fel"></div></div>
 
         <div class="fld"><label>流程</label><div class="chks"><label><input type="checkbox" id="f_f" ${x.f ? 'checked' : ''}>需要走流程</label></div></div>
-        <div class="fld"><label>项目路径 / 网盘链接</label><input id="f_path" value="${esc(x.path || '')}" placeholder="粘贴链接或文件夹路径"></div>
+        <div class="fld"><label>项目路径 / 网盘链接</label><input type="text" id="f_path" value="${esc(x.path || '')}" placeholder="粘贴链接或文件夹路径"></div>
 
         <div class="fld full"><label>工作描述及备注</label><textarea id="f_note">${esc(x.note || '')}</textarea></div>
-
-        <div class="fld full"><label>本任务单独预警（不勾选则使用全组默认）</label><div class="chks">
-          ${LD.map(([h, k]) => `<label><input type="checkbox" class="rmc" value="${h}" ${rm.includes(h) ? 'checked' : ''}>截止前${k}</label>`).join('')}
-        </div></div>
       </div>
 
       <div class="mfoot">
@@ -2791,16 +2998,16 @@ ${gp(byS('待启动'), t => t, lf, 40, '待启动项目')}`;
     /* 阶段 */
     const stRows = () => {
       $('#stl').innerHTML = ST.map((s, i) => `<div class="sr" data-i="${i}">
-        <input class="sl_l" placeholder="阶段名：初稿 / 修改 / 终稿" value="${esc(s.l || '')}">
-        <input type="date" class="sl_a" value="${s.a || ''}">
-        <input type="date" class="sl_b" value="${s.b || ''}">
-        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
-          <label class="sdone"><input type="checkbox" class="sl_d" ${s.d ? 'checked' : ''}>完成</label>
-          <span class="cfg-note sdu" style="margin:0;min-width:34px">${s.a && s.b ? wdays(s.a, s.b) + '天' : '—'}</span>
-          <select class="sl_c" style="height:30px;border:1px solid var(--line);border-radius:8px;font-size:13.5px">
+        <input class="sl_l" placeholder="阶段名称，如：初稿 / 修改 / 终稿" value="${esc(s.l || '')}">
+        <input type="date" class="sl_a" value="${s.a || ''}" title="阶段开始">
+        <input type="date" class="sl_b" value="${s.b || ''}" title="阶段结束">
+        <div class="sm2">
+          <label class="sdone"><input type="checkbox" class="sl_d" ${s.d ? 'checked' : ''}>该阶段已完成</label>
+          <span class="sdu">${s.a && s.b ? wdays(s.a, s.b) + ' 天' : '-'}</span>
+          <select class="sl_c" title="选择周期：以阶段开始日为起点自动推算结束日">
             <option value="">周期</option>${[[1, '1天'], [2, '2天'], [3, '3天'], [7, '1周'], [14, '2周']].map(([d, k]) => `<option value="${d}">${k}</option>`).join('')}
           </select>
-          <button type="button" class="sdel">✕</button>
+          <button type="button" class="sdel">✕ 删除</button>
         </div>
       </div>`).join('');
     };
@@ -2845,15 +3052,26 @@ ${gp(byS('待启动'), t => t, lf, 40, '待启动项目')}`;
       ST.splice(+b.closest('.sr').dataset.i, 1); stRows(); syncSt();
     };
 
-    /* 周期快捷 / 进度联动 */
+    /* 优先级快捷方块（再次点击取消选择） */
+    const syncPr = () => $$('#prBtns .prbtn').forEach(b => b.classList.toggle('on', b.dataset.pr === $('#f_pr').value));
+    $$('#prBtns .prbtn').forEach(b => b.onclick = () => {
+      $('#f_pr').value = ($('#f_pr').value === b.dataset.pr) ? '' : b.dataset.pr;
+      syncPr();
+    });
+    syncPr();
+
+    /* 周期快捷 / 进度联动：按工作日推算，保证点击 N天 显示 N天 */
     document.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
-      $('#f_b').value = addD($('#f_a').value || TD(), +b.dataset.c); syncSt();
+      $('#f_b').value = addWorkdays($('#f_a').value || TD(), +b.dataset.c); syncSt();
     });
     $('#f_n').oninput = () => { $('#f_n').value = $('#f_n').value.replace(/[^0-9]/g, ''); };
     guardSlider($('#f_p'), v => { $('#pv_').textContent = v + '%'; $('#f_s').value = stByP(v); });
     $('#f_s').onchange = e => {
       const s = e.target.value;
-      if (s === '已完成') { $('#f_p').value = 100; $('#pv_').textContent = '100%'; }
+      if (s === '已完成') {
+        $('#f_p').value = 100; $('#pv_').textContent = '100%';
+        $('#f_pr').value = ''; syncPr();   /* 完成后自动取消优先级 */
+      }
       else if (s === '待启动') { $('#f_p').value = 0; $('#pv_').textContent = '0%'; }
     };
 
@@ -2906,7 +3124,7 @@ ${gp(byS('待启动'), t => t, lf, 40, '待启动项目')}`;
         f: $('#f_f').checked,
         note: $('#f_note').value,
         path: $('#f_path').value.trim(),
-        rm: [...new Set([...document.querySelectorAll('.rmc:checked')].map(c => +c.value))],
+        rm: [],   /* 统一使用全组默认预警 */
         stages: sts
       };
       payload.id = x.__new ? ('c' + Date.now() + Math.random().toString(36).slice(2, 6)) : x.id;
@@ -2925,6 +3143,7 @@ ${gp(byS('待启动'), t => t, lf, 40, '待启动项目')}`;
       }
       if (x.__new) await logEvent(payload.id, 'create');
       if (s === '审核中' && x.s !== '审核中') await logEvent(payload.id, 'submit');
+      else if (!x.__new) await logEvent(payload.id, 'update');   /* 编辑保存也留一条修改记录 */
       close();
       toast(stageLost ? '⚠ 任务已保存，但数据库缺少 stages 字段，阶段时间未能保存（见页面顶部说明）' : (x.__new ? '✅ 已新增任务：' + payload.t : '✅ 已保存'));
       if (x.__new) WR.hl = payload.id;
