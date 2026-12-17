@@ -554,8 +554,10 @@ function sha256(str){
 function h(s){return sha256(s)}
 
 /* ---- 2. 云端配置与请求 ---- */
-var PWK='ledger.pwhash',CFG={url:''},PW=null,setupMode=false,resetMode=false,syncing=false,pt=null;
-try{var c0=JSON.parse(localStorage.getItem('ledger.cfg')||'{}');if(c0&&c0.url)CFG.url=c0.url}catch(e){}
+var DEFURL='https://1255468956-2jigwlbnq7.ap-guangzhou.tencentscf.com';
+var PWK='ledger.pwhash',CFG={url:DEFURL},PW=null,setupMode=false,resetMode=false,syncing=false,pt=null;
+// 读本机保存过的地址；如果存的是拼错的 tencentcsf.com，就忽略、用默认的
+try{var c0=JSON.parse(localStorage.getItem('ledger.cfg')||'{}');if(c0&&c0.url&&!/tencentcsf\.com/i.test(c0.url))CFG.url=c0.url}catch(e){}
 function cfgSave(){try{localStorage.setItem('ledger.cfg',JSON.stringify(CFG))}catch(e){}}
 function api(action,extra){
   if(!CFG.url)return Promise.reject(new Error('还没填云函数地址'));
@@ -570,7 +572,7 @@ function api(action,extra){
         try{var inner=JSON.parse(j.body);if(inner&&typeof inner==='object')j=inner}catch(e){}
       }
       if(!j)throw new Error('云端返回的不是 JSON，地址可能写成网页地址了');
-      if(j.ok!==true)throw new Error(j.msg||('云端拒绝：'+r.status));
+      if(j.ok!==true)throw new Error(j.msg||j.errorMessage||('云端拒绝：'+r.status));
       return j;
     })});
 }
@@ -586,6 +588,17 @@ function syncNow(){
     var remote=(j.data&&j.data.months)?j.data:null;
     var lt=S.updatedAt||0,rt=remote?(remote.updatedAt||0):0;
     if(remote&&rt>lt){
+      // 本机有一份"从没上传过"的旧账本，云端又有数据：不替用户做决定，先问
+      if(hasData()&&!lt){
+        var useRemote=confirm('云端已经有数据（'+ft(rt)+'）。\n本机也有一份没上传过的账本。\n\n点「确定」：用云端的（本机这份会另存一份备份）\n点「取消」：保留本机，并上传覆盖云端');
+        if(!useRemote){
+          S.updatedAt=Date.now();
+          return api('push',{data:S}).then(function(){
+            saveLocal();refreshAll();setSync('已用本机数据覆盖云端 · '+ft(S.updatedAt));toast('已上传本机数据');
+          });
+        }
+      }
+      try{localStorage.setItem('ledger.bak',JSON.stringify(S))}catch(e){}
       S=remote;if(!S.log)S.log=[];
       saveLocal();refreshAll();setSync('已从云端载入 · '+ft(rt));
       toast('已载入云端最新数据');
