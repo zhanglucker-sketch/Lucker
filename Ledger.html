@@ -28,7 +28,8 @@ body{margin:0;background:radial-gradient(620px 320px at 50% -90px,rgba(200,165,9
 .mnav{display:flex;align-items:center;gap:2px}
 .mnav button{border:0;background:none;color:var(--ink);font-size:20px;width:30px;height:32px;border-radius:16px;cursor:pointer}
 .mnav button:active{background:var(--card2)}
-.mnav span{min-width:76px;text-align:center;font-weight:500}
+.mnav span{min-width:76px;text-align:center;font-weight:500;cursor:pointer;border-radius:10px;padding:4px 2px;transition:color .2s,background .2s}
+.mnav span:active{background:var(--card2);color:var(--gold)}
 .hero{position:relative;background:linear-gradient(145deg,#222226 0%,#121214 55%,#1B1812 100%);border:1px solid rgba(200,165,91,.35);border-radius:22px;padding:22px 24px 20px;box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;touch-action:pan-y;cursor:grab}
 .hero:active{cursor:grabbing}
 .hero-body{will-change:transform,opacity;backface-visibility:hidden}
@@ -223,7 +224,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-o
       <h2>全年钱花在哪</h2>
       <div class="card"><div class="tm" id="tree"></div></div>
     </section>
-    <section>
+    <section id="gridsec">
       <h2>逐月分配</h2>
       <div class="grid" id="grid"></div>
     </section>
@@ -307,23 +308,34 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function ft(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function ml(k){return k.slice(0,4)+'年'+(+k.slice(5))+'月账单'}
-function inherit(ym){var ks=Object.keys(S.months),b=ks.filter(function(k){return k<ym}).sort(),a=ks.filter(function(k){return k>ym}).sort(),k=b.length?b.pop():a[0];return k?clone(S.months[k]):{income:0,saving:0,fixed:[]}}
-function loadW(){W=clone(S.months[cur]||inherit(cur));editF=!W.fixed.length}
-function calc(r){var fx=r.fixed.reduce(function(a,b){return a+b.amount},0);return{inc:r.income,sav:r.saving,fx:fx,free:r.income-r.saving-fx}}
+/* 空月份只继承"固定支出"，收入/存款不继承（null 表示没填 → 显示 ---） */
+function inheritFixed(ym){var ks=Object.keys(S.months),b=ks.filter(function(k){return k<ym}).sort(),a=ks.filter(function(k){return k>ym}).sort(),k=b.length?b.pop():a[0];var r=k?S.months[k]:null;return r&&r.fixed?clone(r.fixed):[]}
+function loadW(){var rec=S.months[cur];W=rec?clone(rec):{income:null,saving:null,fixed:inheritFixed(cur)};editF=!W.fixed.length}
+function calc(r){var fx=(r.fixed||[]).reduce(function(a,b){return a+b.amount},0),inc=(r.income==null?0:r.income),sav=(r.saving==null?0:r.saving);return{inc:inc,sav:sav,fx:fx,free:inc-sav-fx,hasInc:r.income!=null,hasSav:r.saving!=null}}
 
 function summary(){
   var c=calc(W),y=+cur.slice(0,4),m=+cur.slice(5),dim=new Date(y,m,0).getDate();
-  var L=$('left');L.textContent=money(c.free);L.className='big num'+(c.free<0?' neg':'');
-  $('hinc').textContent=money(c.inc);$('exp').textContent=pad(m)+' / '+cur.slice(2,4);
-  $('daily').innerHTML=c.free>0?'日均可花 <b>'+money(c.free/dim)+'</b>':'';
-  $('bar').style.width=(c.inc>0?Math.max(0,Math.min(100,c.free/c.inc*100)):0)+'%';
-  $('l1').textContent=money(c.sav);$('l2').textContent=money(c.fx);$('l3').textContent=money(Math.max(c.free,0));
-  var tot=Math.max(c.inc,c.sav+c.fx,1);
-  $('s1').style.width=c.sav/tot*100+'%';$('s2').style.width=c.fx/tot*100+'%';$('s3').style.width=Math.max(c.free,0)/tot*100+'%';
-  var w=$('warn');
-  if(c.inc>0&&c.free<0){w.hidden=false;w.style.color='';w.textContent='存款加固定支出超出收入 '+money(-c.free)+'，可调低存款或检查固定支出。'}
-  else if(c.inc===0){w.hidden=false;w.style.color='var(--mute)';w.textContent='先在下方填写本月收入和存款，再点“记入本月”。'}
-  else w.hidden=true;
+  var L=$('left'),w=$('warn'),unfilled=!c.hasInc;
+  $('exp').textContent=pad(m)+' / '+cur.slice(2,4);
+  if(unfilled){
+    /* 本月还没填收入：主卡、收入、存款、自由消费都显示 ---，不展示继承来的数字 */
+    L.textContent='---';L.className='big num';
+    $('hinc').textContent='---';$('daily').innerHTML='';
+    $('bar').style.width='0%';
+    $('l1').textContent='---';$('l2').textContent=money(c.fx);$('l3').textContent='---';
+    $('s1').style.width='0%';$('s2').style.width=c.fx>0?'100%':'0%';$('s3').style.width='0%';
+    w.hidden=false;w.style.color='var(--mute)';w.textContent='本月还没记账，在下方填写收入和存款，再点“记入本月”。';
+  }else{
+    L.textContent=money(c.free);L.className='big num'+(c.free<0?' neg':'');
+    $('hinc').textContent=money(c.inc);
+    $('daily').innerHTML=c.free>0?'日均可花 <b>'+money(c.free/dim)+'</b>':'';
+    $('bar').style.width=(c.inc>0?Math.max(0,Math.min(100,c.free/c.inc*100)):0)+'%';
+    $('l1').textContent=c.hasSav?money(c.sav):'---';$('l2').textContent=money(c.fx);$('l3').textContent=money(Math.max(c.free,0));
+    var tot=Math.max(c.inc,c.sav+c.fx,1);
+    $('s1').style.width=c.sav/tot*100+'%';$('s2').style.width=c.fx/tot*100+'%';$('s3').style.width=Math.max(c.free,0)/tot*100+'%';
+    if(c.inc>0&&c.free<0){w.hidden=false;w.style.color='';w.textContent='存款加固定支出超出收入 '+money(-c.free)+'，可调低存款或检查固定支出。'}
+    else w.hidden=true;
+  }
   btn();
 }
 function lastT(k){for(var i=0;i<S.log.length;i++)if(S.log[i].ym===k)return S.log[i].t;return 0}
@@ -358,8 +370,8 @@ function fixedEdit(){
     row.append(n,mo,x);f.appendChild(row);
   });
 }
-$('inc').addEventListener('input',function(){W.income=num(this.value);summary()});
-$('sav').addEventListener('input',function(){W.saving=num(this.value);summary()});
+$('inc').addEventListener('input',function(){W.income=this.value.trim()===''?null:num(this.value);summary()});
+$('sav').addEventListener('input',function(){W.saving=this.value.trim()===''?null:num(this.value);summary()});
 function addFixed(){
   var n=$('fn').value.trim(),a=num($('fa').value);
   if(!n){$('fn').focus();return}
@@ -375,7 +387,7 @@ $('fa').addEventListener('keydown',function(e){if(e.key==='Enter')addFixed()});
 
 function diff(o,n){
   var L=[];
-  if(!o){L.push('收入 '+money(n.income));L.push('存款 '+money(n.saving));n.fixed.forEach(function(f){L.push('固定支出 '+f.name+' '+money(f.amount))});return L}
+  if(!o){L.push('收入 '+(n.income==null?'---':money(n.income)));L.push('存款 '+(n.saving==null?'---':money(n.saving)));n.fixed.forEach(function(f){L.push('固定支出 '+f.name+' '+money(f.amount))});return L}
   if(o.income!==n.income)L.push('收入 '+money(o.income)+' → '+money(n.income));
   if(o.saving!==n.saving)L.push('存款 '+money(o.saving)+' → '+money(n.saving));
   var left=o.fixed.slice();
@@ -504,6 +516,16 @@ function shift(d){
 }
 $('tm').addEventListener('click',function(){setTab('m')});
 $('ty').addEventListener('click',function(){setTab('y')});
+/* 点顶部日期 → 跳到全年的"逐月分配"并高亮当月格子 */
+$('ym').addEventListener('click',function(){
+  if(tab!=='m')return;
+  yr=+cur.slice(0,4);
+  setTab('y');
+  setTimeout(function(){
+    var sec=$('gridsec');
+    if(sec&&sec.scrollIntoView)sec.scrollIntoView({behavior:'smooth',block:'start'});
+  },60);
+});
 /* 卡片切换：左右箭头与滑动共用同一套弹性动画 */
 var cardShift=function(d){shift(d)};
 $('prev').addEventListener('click',function(){cardShift(-1)});
@@ -806,10 +828,20 @@ $('lockbtn').addEventListener('click',function(){
   $('setp').hidden=true;PW=null;clearTimeout(pt);showLock();
 });
 $('expbtn').addEventListener('click',function(){
+  var fname='账本备份-'+new Date().getFullYear()+pad(new Date().getMonth()+1)+pad(new Date().getDate())+'.json';
+  // 安卓 APK 内：通过原生桥直接保存到手机 Download/Ledger 目录
+  try{
+    if(window.AndroidBridge&&AndroidBridge.saveText){
+      var r=AndroidBridge.saveText(fname,JSON.stringify(S,null,2));
+      if(r&&r.indexOf('ERROR:')===0){toast('保存失败：'+r.slice(6));return}
+      toast('已保存到手机下载目录 Ledger 文件夹');
+      return;
+    }
+  }catch(e){}
   var b=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
   var a=document.createElement('a');
   a.href=URL.createObjectURL(b);
-  a.download='账本备份-'+new Date().getFullYear()+pad(new Date().getMonth()+1)+pad(new Date().getDate())+'.json';
+  a.download=fname;
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href)},3000);
   toast('已导出');
