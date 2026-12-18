@@ -14,7 +14,10 @@ body{margin:0;background:radial-gradient(620px 320px at 50% -90px,rgba(200,165,9
 .wrap{max-width:480px;margin:0 auto;padding:16px 18px 120px}
 .num{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;font-variant-numeric:lining-nums}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-.brand{color:var(--gold);font-size:14px;letter-spacing:.32em;font-weight:500}
+.brand{color:var(--gold);font-size:14px;letter-spacing:.32em;font-weight:500;position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:pointer}
+.brand::after{content:"";position:absolute;left:0;bottom:-5px;height:2px;width:0;background:var(--gold);border-radius:2px;opacity:.9}
+.brand.hold::after{animation:holdbar 3s linear forwards}
+@keyframes holdbar{from{width:0}to{width:100%}}
 .topb{display:flex;gap:8px}
 .ic{border:1px solid var(--gl);background:var(--card);color:var(--gold);width:38px;height:38px;border-radius:19px;display:grid;place-items:center;cursor:pointer}
 .ic:active{background:var(--card2)}
@@ -26,7 +29,10 @@ body{margin:0;background:radial-gradient(620px 320px at 50% -90px,rgba(200,165,9
 .mnav button{border:0;background:none;color:var(--ink);font-size:20px;width:30px;height:32px;border-radius:16px;cursor:pointer}
 .mnav button:active{background:var(--card2)}
 .mnav span{min-width:76px;text-align:center;font-weight:500}
-.hero{position:relative;background:linear-gradient(145deg,#222226 0%,#121214 55%,#1B1812 100%);border:1px solid rgba(200,165,91,.35);border-radius:22px;padding:22px 24px 20px;box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+.hero{position:relative;background:linear-gradient(145deg,#222226 0%,#121214 55%,#1B1812 100%);border:1px solid rgba(200,165,91,.35);border-radius:22px;padding:22px 24px 20px;box-shadow:0 18px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden;touch-action:pan-y;cursor:grab}
+.hero:active{cursor:grabbing}
+.hero-body{will-change:transform,opacity;backface-visibility:hidden}
+.swipehint{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:10px;color:var(--mute);opacity:.55;letter-spacing:.18em;z-index:1;pointer-events:none}
 .hero::after{content:"";position:absolute;right:-70px;top:-70px;width:200px;height:200px;border-radius:50%;border:1px solid rgba(200,165,91,.14);box-shadow:0 0 0 26px rgba(200,165,91,.04)}
 .chip{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#F6E7B8,#D2B068 50%,#8E7035);position:relative;box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,236,170,.45)}
 .chip::before{content:"";position:absolute;inset:5px;border-radius:50%;border:1.5px solid rgba(90,64,16,.5)}
@@ -148,9 +154,9 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-o
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand">我们的账本</div>
+    <div class="brand" id="brand" title="长按 3 秒进入设置">我们的账本</div>
     <div class="topb">
-      <button class="ic" id="setbtn" aria-label="设置"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
+      <button class="ic" id="setbtn" aria-label="设置" hidden><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg></button>
       <button class="ic" id="hbtn" aria-label="修改日志"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4h4"/><path d="M12 7.5V12l3 2"/></svg></button>
     </div>
   </div>
@@ -160,11 +166,14 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-o
   </div>
 
   <div id="vm">
-    <div class="hero">
-      <div class="hd"><div class="lab">本月自由消费额度</div><div class="chip"></div></div>
-      <div class="big num" id="left">¥0</div>
-      <div class="track"><i id="bar" style="width:0"></i></div>
-      <div class="row"><span>收入 <b id="hinc">¥0</b></span><span id="daily"></span><span class="exp num" id="exp"></span></div>
+    <div class="hero" id="hero">
+      <div class="hero-body" id="heroBody">
+        <div class="hd"><div class="lab">本月自由消费额度</div><div class="chip"></div></div>
+        <div class="big num" id="left">¥0</div>
+        <div class="track"><i id="bar" style="width:0"></i></div>
+        <div class="row"><span>收入 <b id="hinc">¥0</b></span><span id="daily"></span><span class="exp num" id="exp"></span></div>
+      </div>
+      <div class="swipehint">‹ 左右滑动切换月份 ›</div>
     </div>
     <div class="warn" id="warn" hidden></div>
 
@@ -495,8 +504,92 @@ function shift(d){
 }
 $('tm').addEventListener('click',function(){setTab('m')});
 $('ty').addEventListener('click',function(){setTab('y')});
-$('prev').addEventListener('click',function(){shift(-1)});
-$('next').addEventListener('click',function(){shift(1)});
+/* 卡片切换：左右箭头与滑动共用同一套弹性动画 */
+var cardShift=function(d){shift(d)};
+$('prev').addEventListener('click',function(){cardShift(-1)});
+$('next').addEventListener('click',function(){cardShift(1)});
+
+/* 卡片左右滑动：跟手拖动 + 弹性回弹/切换（换数据发生在透明瞬间，不会跳） */
+(function(){
+  var hero=$('hero'),body=$('heroBody');
+  var busy=false,sx=0,sy=0,st=0,tracking=false,drag=false,mx=0,mdrag=false,mst=0;
+
+  function place(x,op){
+    body.style.transform='translateX('+x+'px)';
+    if(op!=null)body.style.opacity=op;
+  }
+  function clear(){body.style.transition='';body.style.transform='';body.style.opacity=''}
+  function springBack(){
+    body.style.transition='transform .5s cubic-bezier(.34,1.45,.64,1),opacity .3s ease';
+    place(0,1);
+    setTimeout(function(){if(!busy)clear()},520);
+  }
+  function go(dir){
+    if(busy)return;
+    if(tab!=='m'){shift(dir);return}
+    busy=true;
+    var w=hero.clientWidth||360;
+    /* ① 顺着方向滑出并淡出 */
+    body.style.transition='transform .2s cubic-bezier(.4,0,.8,1),opacity .2s ease';
+    place(dir>0?-w:w,0);
+    setTimeout(function(){
+      /* ② 此刻完全透明，换数据不会被看见 */
+      shift(dir);
+      body.style.transition='none';
+      place(dir>0?w:-w,0);
+      void body.offsetWidth;
+      /* ③ 从另一侧弹性滑入 */
+      body.style.transition='transform .55s cubic-bezier(.22,1.22,.36,1),opacity .32s ease';
+      place(0,1);
+      setTimeout(function(){clear();busy=false},570);
+    },200);
+  }
+  cardShift=go;
+
+  function damp(dx){var w=hero.clientWidth||360,d=Math.abs(dx);return (dx<0?-1:1)*(d/(1+d/w*1.1))}
+  function decide(dx,dt){
+    var fast=dt>0&&Math.abs(dx)/dt>0.45;
+    if(Math.abs(dx)>Math.min(64,(hero.clientWidth||360)*.18)||fast)go(dx<0?1:-1);
+    else springBack();
+  }
+
+  hero.addEventListener('touchstart',function(e){
+    if(tab!=='m'||busy||e.touches.length!==1)return;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();
+    tracking=true;drag=false;body.style.transition='none';
+  },{passive:true});
+  hero.addEventListener('touchmove',function(e){
+    if(!tracking||busy)return;
+    var dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
+    if(!drag){if(Math.abs(dy)>Math.abs(dx)||Math.abs(dx)<6)return;drag=true}
+    place(damp(dx),Math.max(.35,1-Math.abs(dx)/(hero.clientWidth||360)*.7));
+  },{passive:true});
+  hero.addEventListener('touchend',function(e){
+    if(!tracking)return;tracking=false;
+    if(!drag){springBack();return}
+    var dx=e.changedTouches[0].clientX-sx;
+    decide(dx,Date.now()-st);
+  },{passive:true});
+  hero.addEventListener('touchcancel',function(){if(tracking){tracking=false;springBack()}},{passive:true});
+
+  /* 桌面鼠标拖拽 */
+  hero.addEventListener('mousedown',function(e){
+    if(tab!=='m'||busy||e.button!==0)return;
+    mx=e.clientX;mst=Date.now();mdrag=true;body.style.transition='none';
+  });
+  document.addEventListener('mousemove',function(e){
+    if(!mdrag||busy)return;
+    var dx=e.clientX-mx;
+    if(Math.abs(dx)<6)return;
+    place(damp(dx),Math.max(.35,1-Math.abs(dx)/(hero.clientWidth||360)*.7));
+  });
+  document.addEventListener('mouseup',function(e){
+    if(!mdrag)return;mdrag=false;
+    var dx=e.clientX-mx;
+    if(Math.abs(dx)<6){springBack();return}
+    decide(dx,Date.now()-mst);
+  });
+})();
 setTab('m');
 
 /* =========================================================
@@ -678,7 +771,20 @@ function openSet(){
   if(!CFG.url)setSync('未连接云端，仅存本机');
   $('setp').hidden=false;document.body.style.overflow='hidden';
 }
-$('setbtn').addEventListener('click',openSet);
+/* 长按标题 3 秒进入设置（设置按钮已隐藏） */
+var holdTimer=null,holdX=0,holdY=0;
+function cancelHold(){clearTimeout(holdTimer);holdTimer=null;$('brand').classList.remove('hold')}
+$('brand').addEventListener('pointerdown',function(e){
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  cancelHold();holdX=e.clientX;holdY=e.clientY;
+  $('brand').classList.add('hold');
+  holdTimer=setTimeout(function(){holdTimer=null;$('brand').classList.remove('hold');openSet()},3000);
+});
+$('brand').addEventListener('pointermove',function(e){
+  if(!holdTimer)return;
+  if(Math.abs(e.clientX-holdX)>10||Math.abs(e.clientY-holdY)>10)cancelHold();
+});
+['pointerup','pointercancel','pointerleave'].forEach(function(ev){$('brand').addEventListener(ev,cancelHold)});
 $('setclose').addEventListener('click',function(){$('setp').hidden=true;document.body.style.overflow=''});
 $('curl').addEventListener('change',function(){
   var v=this.value.trim().replace(/\s/g,'');
