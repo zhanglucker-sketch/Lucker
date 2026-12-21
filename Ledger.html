@@ -173,6 +173,7 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-o
         <div class="big num" id="left">¥0</div>
         <div class="track"><i id="bar" style="width:0"></i></div>
         <div class="row"><span>收入 <b id="hinc">¥0</b></span><span id="daily"></span><span class="exp num" id="exp"></span></div>
+        <div class="row" style="margin-top:8px"><span>余额 <b id="hbal">---</b></span><span>本月存款 <b id="hsav">---</b></span></div>
       </div>
       <div class="swipehint">‹ 左右滑动切换月份 ›</div>
     </div>
@@ -194,7 +195,8 @@ input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-o
       <h2>收入与存款</h2>
       <div class="card">
         <div class="field"><label for="inc">收入</label><div class="money">¥<input id="inc" type="number" inputmode="decimal" placeholder="0"></div></div>
-        <div class="field"><div><label for="sav">存款</label><small>剩下的部分就是消费额度</small></div><div class="money">¥<input id="sav" type="number" inputmode="decimal" placeholder="0"></div></div>
+        <div class="field"><div><label for="bal">余额</label><small>填现在的总余额，上月的会自动算出存款</small></div><div class="money">¥<input id="bal" type="number" inputmode="decimal" placeholder="0"></div></div>
+        <div class="field"><div><label>本月存款</label><small>余额 − 上月余额，自动算出</small></div><div class="money"><b class="num" id="sav" style="font-size:23px">---</b></div></div>
       </div>
     </section>
 
@@ -308,23 +310,30 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function ft(t){var d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function ml(k){return k.slice(0,4)+'年'+(+k.slice(5))+'月账单'}
-/* 空月份只继承"固定支出"，收入/存款不继承（null 表示没填 → 显示 ---） */
+/* 空月份只继承"固定支出"，收入/余额不继承（null 表示没填 → 显示 ---） */
 function inheritFixed(ym){var ks=Object.keys(S.months),b=ks.filter(function(k){return k<ym}).sort(),a=ks.filter(function(k){return k>ym}).sort(),k=b.length?b.pop():a[0];var r=k?S.months[k]:null;return r&&r.fixed?clone(r.fixed):[]}
-function loadW(){var rec=S.months[cur];W=rec?clone(rec):{income:null,saving:null,fixed:inheritFixed(cur)};editF=!W.fixed.length}
+/* 上月余额 = 当前月之前、最近一个有余额记录的月份；没有就按 0 算（当作起点） */
+function prevBalance(ym){var ks=Object.keys(S.months).filter(function(k){return k<ym&&S.months[k].balance!=null}).sort();return ks.length?S.months[ks[ks.length-1]].balance:0}
+/* 本月存款 = 本月余额 − 上月余额 */
+function calcSaving(ym,balance){return balance==null?null:balance-prevBalance(ym)}
+function loadW(){var rec=S.months[cur];W=rec?clone(rec):{income:null,balance:null,saving:null,fixed:inheritFixed(cur)};W.saving=calcSaving(cur,W.balance);editF=!W.fixed.length}
 function calc(r){var fx=(r.fixed||[]).reduce(function(a,b){return a+b.amount},0),inc=(r.income==null?0:r.income),sav=(r.saving==null?0:r.saving);return{inc:inc,sav:sav,fx:fx,free:inc-sav-fx,hasInc:r.income!=null,hasSav:r.saving!=null}}
 
 function summary(){
   var c=calc(W),y=+cur.slice(0,4),m=+cur.slice(5),dim=new Date(y,m,0).getDate();
   var L=$('left'),w=$('warn'),unfilled=!c.hasInc;
   $('exp').textContent=pad(m)+' / '+cur.slice(2,4);
+  /* 余额与自动存款：独立于收入是否填写，有就显示 */
+  $('hbal').textContent=W.balance==null?'---':money(W.balance);
+  $('hsav').textContent=W.saving==null?'---':money(W.saving);
+  $('sav').textContent=W.saving==null?'---':money(W.saving);
   if(unfilled){
-    /* 本月还没填收入：主卡、收入、存款、自由消费都显示 ---，不展示继承来的数字 */
     L.textContent='---';L.className='big num';
     $('hinc').textContent='---';$('daily').innerHTML='';
     $('bar').style.width='0%';
-    $('l1').textContent='---';$('l2').textContent=money(c.fx);$('l3').textContent='---';
+    $('l1').textContent=W.saving==null?'---':money(W.saving);$('l2').textContent=money(c.fx);$('l3').textContent='---';
     $('s1').style.width='0%';$('s2').style.width=c.fx>0?'100%':'0%';$('s3').style.width='0%';
-    w.hidden=false;w.style.color='var(--mute)';w.textContent='本月还没记账，在下方填写收入和存款，再点“记入本月”。';
+    w.hidden=false;w.style.color='var(--mute)';w.textContent='本月还没记账，在下方填写收入和余额，再点“记入本月”。';
   }else{
     L.textContent=money(c.free);L.className='big num'+(c.free<0?' neg':'');
     $('hinc').textContent=money(c.inc);
@@ -333,7 +342,7 @@ function summary(){
     $('l1').textContent=c.hasSav?money(c.sav):'---';$('l2').textContent=money(c.fx);$('l3').textContent=money(Math.max(c.free,0));
     var tot=Math.max(c.inc,c.sav+c.fx,1);
     $('s1').style.width=c.sav/tot*100+'%';$('s2').style.width=c.fx/tot*100+'%';$('s3').style.width=Math.max(c.free,0)/tot*100+'%';
-    if(c.inc>0&&c.free<0){w.hidden=false;w.style.color='';w.textContent='存款加固定支出超出收入 '+money(-c.free)+'，可调低存款或检查固定支出。'}
+    if(c.inc>0&&c.free<0){w.hidden=false;w.style.color='';w.textContent='存款加固定支出超出收入 '+money(-c.free)+'，可调低余额或检查固定支出。'}
     else w.hidden=true;
   }
   btn();
@@ -344,7 +353,7 @@ function btn(){
   b.disabled=!dirty;b.className=dirty?'':'done';
   b.textContent=dirty?'记入本月':'已记入本月 · '+(lastT(cur)?ft(lastT(cur)):'');
 }
-function fill(){$('inc').value=W.income||'';$('sav').value=W.saving||''}
+function fill(){$('inc').value=W.income==null?'':W.income;$('bal').value=W.balance==null?'':W.balance}
 var editF=false;
 var PEN='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',CHK='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function roList(){
@@ -371,7 +380,11 @@ function fixedEdit(){
   });
 }
 $('inc').addEventListener('input',function(){W.income=this.value.trim()===''?null:num(this.value);summary()});
-$('sav').addEventListener('input',function(){W.saving=this.value.trim()===''?null:num(this.value);summary()});
+$('bal').addEventListener('input',function(){
+  W.balance=this.value.trim()===''?null:num(this.value);
+  W.saving=calcSaving(cur,W.balance);
+  summary();
+});
 function addFixed(){
   var n=$('fn').value.trim(),a=num($('fa').value);
   if(!n){$('fn').focus();return}
@@ -387,9 +400,9 @@ $('fa').addEventListener('keydown',function(e){if(e.key==='Enter')addFixed()});
 
 function diff(o,n){
   var L=[];
-  if(!o){L.push('收入 '+(n.income==null?'---':money(n.income)));L.push('存款 '+(n.saving==null?'---':money(n.saving)));n.fixed.forEach(function(f){L.push('固定支出 '+f.name+' '+money(f.amount))});return L}
+  if(!o){L.push('收入 '+(n.income==null?'---':money(n.income)));L.push('余额 '+(n.balance==null?'---':money(n.balance)));n.fixed.forEach(function(f){L.push('固定支出 '+f.name+' '+money(f.amount))});return L}
   if(o.income!==n.income)L.push('收入 '+money(o.income)+' → '+money(n.income));
-  if(o.saving!==n.saving)L.push('存款 '+money(o.saving)+' → '+money(n.saving));
+  if(o.balance!==n.balance)L.push('余额 '+(o.balance==null?'---':money(o.balance))+' → '+(n.balance==null?'---':money(n.balance)));
   var left=o.fixed.slice();
   n.fixed.forEach(function(f){
     var j=-1;left.forEach(function(g,k){if(j<0&&g.name===f.name)j=k});
@@ -417,6 +430,8 @@ $('hclose').addEventListener('click',function(){$('hist').hidden=true;document.b
 
 /* ---- year ---- */
 function yearData(){
+  /* 用最新余额重算每月存款，保证改余额后全年统计同步 */
+  Object.keys(S.months).forEach(function(k){var r=S.months[k];r.saving=calcSaving(k,r.balance)});
   var a=[];for(var m=1;m<=12;m++){var k=yr+'-'+pad(m),r=S.months[k];a.push(r?Object.assign({m:m,k:k,r:r},calc(r)):null)}return a;
 }
 function smooth(p){
