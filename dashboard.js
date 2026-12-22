@@ -1,48 +1,57 @@
 (function(root,factory){if(typeof module==='object')module.exports=factory();else root.Dashboard=factory()})(globalThis,()=>{
  'use strict';
+ const NS='http://www.w3.org/2000/svg';
  const pct=n=>(Number(n)||0).toFixed(1)+'%';
  const date=x=>x?new Date(x).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'暂无使用';
  function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
- function renderBars(box,devices,selectedId,onSelect){
+ function svgEl(tag,attrs){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n}
+ function donut(success,error,size,center,sub){
+  const total=success+error,sw=size>=100?12:9,r=(size-sw)/2,c=2*Math.PI*r,mid=size/2;
+  const svg=svgEl('svg',{viewBox:'0 0 '+size+' '+size,class:'dash-donut',role:'img','aria-label':'成功 '+success+' 次，失败 '+error+' 次，成功率 '+pct(total?success/total*100:0)});
+  svg.append(svgEl('circle',{cx:mid,cy:mid,r,fill:'none',stroke:total?'var(--red)':'var(--line)','stroke-width':sw}));
+  if(total&&success>0)svg.append(svgEl('circle',{cx:mid,cy:mid,r,fill:'none',stroke:'var(--green)','stroke-width':sw,'stroke-dasharray':(c*success/total).toFixed(2)+' '+c.toFixed(2),transform:'rotate(-90 '+mid+' '+mid+')','stroke-linecap':'butt'}));
+  const v=svgEl('text',{x:mid,y:mid+1,'text-anchor':'middle',class:'donut-value'});v.textContent=center;
+  const s=svgEl('text',{x:mid,y:mid+16,'text-anchor':'middle',class:'donut-sub'});s.textContent=sub;
+  svg.append(v,s);return svg;
+ }
+ function renderSummary(box,data){
+  box.replaceChildren();
+  const chart=el('div','','dash-summary-chart');
+  chart.append(donut(data.success,data.error,116,pct(data.successRate),'成功率'));
+  const info=el('div','','dash-summary-info'),title=el('h3','整体执行分布'),metrics=el('div','','dash-summary-metrics');
+  for(const [label,value,cls] of [['执行次数',data.total+' 次',''],['成功次数',data.success+' 次',''],['失败次数',data.error+' 次','dash-fail'+(data.error?' has-error':'')],['成功率',pct(data.successRate),''],['失败率',pct(data.failureRate),'dash-fail'+(data.error?' has-error':'')]]){
+   const m=el('div','','dash-summary-metric');m.append(el('small',label),el('b',value,cls));metrics.append(m);
+  }
+  const legend=el('div','','trend-legend');
+  const ok=el('span'),bad=el('span');
+  ok.append(el('i',undefined,'trend-swatch success'),'执行成功');
+  bad.append(el('i',undefined,'trend-swatch error'),'执行失败');
+  legend.append(ok,bad);
+  info.append(title,metrics,legend);
+  box.append(chart,info);
+ }
+ function renderCards(box,devices,selectedId,onSelect){
   box.replaceChildren();
   if(!devices.length){box.append(el('p','当前统计范围内还没有设备数据。','empty'));return}
-  const max=Math.max(1,...devices.map(d=>d.total));
   for(const d of devices){
-   const row=el('div','','dash-bar-row'+(d.id===selectedId?' selected':''));
-   row.tabIndex=0;row.setAttribute('role','button');
-   row.setAttribute('aria-label',d.name+'，执行'+d.total+'次，成功'+d.success+'次，失败'+d.error+'次，成功率'+pct(d.successRate)+'，失败率'+pct(d.failureRate));
-   const label=el('div','','dash-bar-label');
-   label.append(el('span',d.name,'dash-bar-name'),el('span',d.revoked?'已撤销':d.enabled?'记录开启':'记录暂停','badge'+(d.enabled&&!d.revoked?'':' paused')));
-   const track=el('div','','dash-bar-track');
-   const bar=el('div','','dash-bar');
-   const fail=el('div','','dash-bar-fail');
-   bar.style.width=(d.total?Math.max(2,(d.total/max)*100):0)+'%';
-   fail.style.width=d.total?(d.error/d.total*100)+'%':'0%';
-   bar.append(fail);track.append(bar);
-   const meta=el('div','','dash-bar-meta');
-   meta.append(el('b','执行 '+d.total+' 次'),el('span','成功 '+d.success),el('span','失败 '+d.error,'dash-fail'+(d.error?' has-error':'')),el('span','成功率 '+pct(d.successRate)),el('span','失败率 '+pct(d.failureRate),'dash-fail'+(d.error?' has-error':'')));
-   row.append(label,track,meta);
+   const card=el('article','','device-stat-card'+(d.id===selectedId?' selected':''));
+   card.tabIndex=0;card.setAttribute('role','button');
+   card.setAttribute('aria-label',d.name+'，执行 '+d.total+' 次，成功 '+d.success+' 次，失败 '+d.error+' 次，成功率 '+pct(d.successRate)+'，失败率 '+pct(d.failureRate));
+   const head=el('div','','device-card-head');
+   head.append(el('h3',d.name,'device-card-name'),el('span',d.revoked?'已撤销':d.enabled?'记录开启':'记录暂停','badge'+(d.enabled&&!d.revoked?'':' paused')));
+   const body=el('div','','device-card-body'),chart=el('div','','device-card-chart');
+   chart.append(donut(d.success,d.error,84,pct(d.successRate),'成功率'));
+   const stats=el('div','','device-card-stats');
+   for(const [label,value,cls] of [['执行次数',d.total+' 次',''],['成功',d.success+' 次',''],['失败',d.error+' 次','dash-fail'+(d.error?' has-error':'')],['成功率',pct(d.successRate),''],['失败率',pct(d.failureRate),'dash-fail'+(d.error?' has-error':'')]]){
+    const row=el('div','','device-card-stat');row.append(el('small',label),el('b',value,cls));stats.append(row);
+   }
+   body.append(chart,stats);
+   const foot=el('div','','device-card-foot');
+   foot.append(el('small','活跃 '+d.activeDays+' 天'),el('small','最近使用：'+date(d.lastAt)));
+   card.append(head,body,foot);
    const pick=()=>onSelect(d.id===selectedId?'':d.id);
-   row.onclick=pick;row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
-   box.append(row);
-  }
- }
- function renderTable(box,devices,selectedId,onSelect){
-  box.replaceChildren();
-  for(const d of devices){
-   const tr=el('tr',undefined,d.id===selectedId?'selected':'');
-   const name=el('td',d.name);name.append(el('small',d.revoked?'已撤销':d.enabled?'记录已开启':'记录已暂停'));
-   const count=el('td',String(d.total));count.append(el('small','活跃 '+d.activeDays+' 天'));
-   const success=el('td',String(d.success));
-   const error=el('td',String(d.error),'dash-fail'+(d.error?' has-error':''));
-   const rate=el('td'),track=el('div',undefined,'dash-mini-track'),fill=el('div',undefined,'dash-mini-fill');
-   fill.style.width=Math.min(100,Number(d.successRate)||0)+'%';
-   track.append(fill);rate.append(el('span',pct(d.successRate)),track);
-   const fail=el('td',pct(d.failureRate),'dash-fail'+(d.error?' has-error':''));
-   const last=el('td',date(d.lastAt));
-   tr.append(name,count,success,error,rate,fail,last);
-   tr.onclick=()=>onSelect(d.id===selectedId?'':d.id);
-   box.append(tr);
+   card.onclick=pick;card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}};
+   box.append(card);
   }
  }
  function renderTrend(box,data,selectedId){
@@ -71,5 +80,5 @@
   bad.append(el('i',undefined,'trend-swatch error'),'执行失败次数（红色部分）');
   legend.append(ok,bad);box.append(legend);
  }
- return {pct,date,renderBars,renderTable,renderTrend};
+ return {pct,date,renderSummary,renderCards,renderTrend};
 });
