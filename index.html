@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Work Read v2 · 内容创意组工作台</title>
+<title>内容创意组工作台</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -52,7 +52,23 @@ a{color:inherit}
 .seg button.on{background:#fff;color:var(--brand);font-weight:600;box-shadow:0 1px 2px rgba(15,27,51,.07)}
 .navb{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink2);display:grid;place-items:center;font-size:14px}
 .navb:disabled{opacity:.35;cursor:default}
-.plabel{font-size:14px;font-weight:600;min-width:124px;text-align:center;white-space:nowrap}
+.plabel{font-size:14px;font-weight:600;min-width:124px;text-align:center;white-space:nowrap;border:1px solid transparent;border-radius:9px;padding:4px 9px;cursor:pointer;transition:background .18s var(--ease),border-color .18s var(--ease),color .18s var(--ease),box-shadow .18s var(--ease)}
+.plabel:hover{background:#f2f6ff;border-color:#dfe8f8;color:var(--brand);box-shadow:0 5px 14px -10px rgba(47,107,255,.55)}
+.plabel::after{content:'▾';font-size:10px;margin-left:7px;color:#9aa8bf;vertical-align:1px}
+#dateMask{position:fixed;inset:0;z-index:1199;background:rgba(30,41,59,.10);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);animation:dateMaskIn .18s ease both}
+@keyframes dateMaskIn{from{opacity:0}to{opacity:1}}
+#datePop{position:fixed;z-index:1200;width:306px;padding:15px;border-radius:17px;border:1px solid #e3e9f5;background:rgba(255,255,255,.98);box-shadow:0 26px 70px -24px rgba(31,48,86,.38);animation:datePopIn .2s cubic-bezier(.2,.9,.25,1.08) both}
+@keyframes datePopIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.dp-title{font-size:14px;font-weight:800;color:#26324a;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.dp-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.dp-grid label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#7a879d;font-weight:600}
+.dp-grid input{height:36px;border:1px solid #dfe6f2;border-radius:10px;padding:0 9px;font-size:12.5px;color:#26324a;background:#fff;outline:none;color-scheme:light}
+.dp-grid input:focus{border-color:#9fbdff;box-shadow:0 0 0 3px rgba(47,107,255,.12)}
+.dp-quick{display:flex;flex-wrap:wrap;gap:6px;margin:11px 0 13px}
+.dp-quick button{border:1px solid #e2e8f4;background:#f7f9fd;color:#60708a;border-radius:999px;padding:5px 9px;font-size:11.5px;transition:.16s}
+.dp-quick button:hover{border-color:#b9cdff;background:#eef4ff;color:var(--brand)}
+.dp-foot{display:flex;justify-content:flex-end;gap:8px}
+.dp-foot .wbtn{height:34px}
 .back{padding:4px 9px;font-size:13px;border-radius:7px;border:1px solid var(--line);color:var(--mut);background:#fff}
 
 /* ---------- 主体 ---------- */
@@ -68,6 +84,39 @@ main{padding:22px 0 64px}
 .search input{width:100%;height:34px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 12px 0 31px;font-size:14px;outline:none}
 .search input:focus,.sel:focus{border-color:#bad0ff;box-shadow:0 0 0 3px rgba(47,107,255,.08)}
 .clear{font-size:13.5px;color:var(--brand);padding:5px 2px;white-space:nowrap}
+
+/* 统一多选筛选 */
+.ms{position:relative;flex:0 1 auto;min-width:148px;max-width:238px}
+.ms-btn{width:100%;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink2);font-size:13.5px;outline:none;cursor:pointer;transition:border-color .18s,box-shadow .18s,background .18s,transform .18s}
+.ms-btn:hover{border-color:#c6d6f7;box-shadow:0 5px 14px -10px rgba(47,107,255,.55)}
+.ms.open .ms-btn{border-color:#9fbdff;box-shadow:0 0 0 3px rgba(47,107,255,.10)}
+.ms-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.ms-dot{width:7px;height:7px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 3px rgba(47,107,255,.13);flex:none;display:none}
+.ms[data-active="1"] .ms-dot{display:block}
+.ms-cnt{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#eaf1ff;color:var(--brand);font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;flex:none}
+.ms[data-active="1"] .ms-cnt{display:inline-flex}
+.ms-arrow{color:#9aa8bf;font-size:10px;transition:transform .2s var(--ease);flex:none}
+.ms.open .ms-arrow{transform:rotate(180deg)}
+.ms-pop{display:none;position:absolute;top:calc(100% + 7px);left:0;width:252px;max-width:min(82vw,290px);background:rgba(255,255,255,.98);border:1px solid #e2e9f6;border-radius:15px;box-shadow:0 24px 64px -24px rgba(31,48,86,.42);z-index:900;overflow:hidden;transform-origin:top left}
+.ms.open .ms-pop{display:flex;flex-direction:column;animation:msPopIn .19s cubic-bezier(.2,.9,.25,1.08) both}
+@keyframes msPopIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.ms-search{padding:9px 9px 6px;border-bottom:1px solid #edf1f8}
+.ms-search input{width:100%;height:32px;border:1px solid #e1e7f2;border-radius:9px;padding:0 10px;font-size:12.5px;outline:none;background:#f8fafd}
+.ms-search input:focus{border-color:#a9c4ff;background:#fff;box-shadow:0 0 0 3px rgba(47,107,255,.10)}
+.ms-list{max-height:312px;overflow:auto;padding:6px}
+.ms-group{padding:8px 9px 3px;font-size:11px;font-weight:800;color:#98a5ba;letter-spacing:.4px}
+.ms-opt{width:100%;display:flex;align-items:center;gap:9px;border:0;background:transparent;border-radius:9px;padding:7px 8px;font-size:13px;color:var(--ink2);text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.ms-opt:hover{background:#f1f6ff}
+.ms-opt .ms-opt-dot{width:7px;height:7px;border-radius:50%;background:#c8d1e0;flex:none}
+.ms-check{margin-left:auto;width:16px;height:16px;border-radius:50%;border:1.5px solid #cbd5e5;display:grid;place-items:center;color:#fff;font-size:9px;line-height:1;flex:none;transition:.16s}
+.ms-opt.on{color:var(--brand);font-weight:700;background:#f0f5ff}
+.ms-opt.on .ms-opt-dot{background:var(--brand)}
+.ms-opt.on .ms-check{background:var(--brand);border-color:var(--brand);box-shadow:0 3px 8px -3px rgba(47,107,255,.7)}
+.ms-empty{padding:16px 12px;text-align:center;color:var(--mut);font-size:12.5px}
+.ms-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid #edf1f8;background:#fafbfe}
+.ms-foot span{font-size:11.5px;color:var(--mut)}
+.ms-foot button{border:0;background:transparent;color:var(--brand);font-size:12.5px;font-weight:700;cursor:pointer;padding:4px 6px;border-radius:7px}
+.ms-foot button:hover{background:#eef4ff}
 
 .card{background:var(--sf);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px;min-width:0}
 .ch{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
@@ -670,6 +719,27 @@ body{background:
 :root[data-theme="dark"] .theme-opt.on{border-color:#5f86dd;box-shadow:0 0 0 3px rgba(122,162,255,.14)}
 :root[data-theme="dark"] .seg,
 :root[data-theme="dark"] .wr-mode{background:#111824;border-color:var(--line)}
+:root[data-theme="dark"] .plabel:hover{background:#1b2739;border-color:#344663;color:#a9c4ff;box-shadow:none}
+:root[data-theme="dark"] #datePop{background:#172030;border-color:#2b3850;box-shadow:0 28px 76px -28px rgba(0,0,0,.78)}
+:root[data-theme="dark"] #dateMask{background:rgba(0,0,0,.30)}
+:root[data-theme="dark"] .dp-title{color:var(--ink)}
+:root[data-theme="dark"] .dp-grid label{color:var(--mut)}
+:root[data-theme="dark"] .dp-grid input{background:#111824;border-color:#2b3850;color:var(--ink);color-scheme:dark}
+:root[data-theme="dark"] .dp-quick button{background:#1b2535;border-color:#2b3850;color:var(--ink2)}
+:root[data-theme="dark"] .dp-quick button:hover{background:#223049;border-color:#405a86;color:#b9d0ff}
+:root[data-theme="dark"] .ms-btn{background:#1a2331;border-color:#2b3850;color:var(--ink2)}
+:root[data-theme="dark"] .ms.open .ms-btn{border-color:#405f99;box-shadow:0 0 0 3px rgba(122,162,255,.12)}
+:root[data-theme="dark"] .ms-cnt{background:#22314d;color:#a9c4ff}
+:root[data-theme="dark"] .ms-pop{background:#172030;border-color:#2b3850;box-shadow:0 26px 70px -28px rgba(0,0,0,.82)}
+:root[data-theme="dark"] .ms-search{border-color:#263246}
+:root[data-theme="dark"] .ms-search input{background:#111824;border-color:#2b3850;color:var(--ink)}
+:root[data-theme="dark"] .ms-group{color:#71809a}
+:root[data-theme="dark"] .ms-opt{color:var(--ink2)}
+:root[data-theme="dark"] .ms-opt:hover{background:#202c3f}
+:root[data-theme="dark"] .ms-opt.on{background:#22314d;color:#b9d0ff}
+:root[data-theme="dark"] .ms-check{border-color:#46566f}
+:root[data-theme="dark"] .ms-foot{background:#141c29;border-color:#263246}
+:root[data-theme="dark"] .ms-foot button:hover{background:#22314d}
 :root[data-theme="dark"] .wk input.wsl::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--c,var(--brand)) 0%,var(--c,var(--brand)) var(--fill,0%),#2a3547 var(--fill,0%),#2a3547 100%)}
 :root[data-theme="dark"] .wk input.wsl::-moz-range-track{background:#2a3547}
 :root[data-theme="dark"] .wk input.wsl::-webkit-slider-thumb{background:#dce7ff;border-color:var(--c,var(--brand));box-shadow:0 2px 8px rgba(0,0,0,.38)}
@@ -1057,6 +1127,7 @@ main#view{padding-top:18px;padding-bottom:26px}
 :root[data-theme="dark"] #md .prbtn.on{background:#3f70dd}
 #view > *,#editResults .wgrid > .wk:not(.flash){animation:none}
 #eQ{flex:1 1 222px;max-width:310px;min-width:160px}
+#eTy,#eDept,#eWho{max-width:210px;text-overflow:ellipsis}
 #eDept,#dept{max-width:min(245px,100%);text-overflow:ellipsis}
 #eClear,#clr{cursor:pointer}
 #editResults{min-width:0}
@@ -1089,7 +1160,9 @@ main#view{padding-top:18px;padding-bottom:26px}
   #md .editbox .fgrid,#md .editbox .mhd,#md .editbox .mfoot{padding:14px 16px}
   #md .cfgbox .mhd .sub{display:none}
   .ev-filters .sp{display:none}
-  #eQ,#eDept{max-width:100%}
+  #eQ,#eDept,#eTy{max-width:100%}
+  .toolbar .ms,.ev-filters .ms{flex:1 1 calc(50% - 8px);min-width:0;max-width:none;width:auto!important}
+  .toolbar .search,.ev-filters #eQ{flex:1 1 100%;max-width:100%}
   #eQ{flex-basis:100%}
   .sticky{position:relative}
   .period #seg{flex:1 0 100%;justify-content:space-between}
@@ -1103,7 +1176,7 @@ main#view{padding-top:18px;padding-bottom:26px}
   .ev-filters .wchip{padding:4px 9px;font-size:13px}
   #md:not(:empty) ~ #toast{bottom:auto;top:10px}
   .period .hd-sep{display:none!important}
-  .ev-filters #eDept{flex-basis:100%}
+  .ev-filters #eDept,.ev-filters #eTy{flex-basis:100%}
   .ev-filters #eWho,.ev-filters #eSort{flex:1 1 90px}
   .ev-filters #eDir{height:34px}
   #toast{width:max-content;font-size:13px;bottom:12px}
@@ -1122,7 +1195,7 @@ main#view{padding-top:18px;padding-bottom:26px}
       <div class="hd">
         <div class="brand">
           <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19V10M9.3 19V5M14.7 19v-6M20 19H3"/></svg></div>
-          <div><h1>内容创意组 · Work Read v2</h1><div class="bt">CONTENT &amp; CREATIVE · 看板与填报一体</div></div>
+          <div><h1>内容创意组 · Work Read</h1><div class="bt">CONTENT &amp; CREATIVE · 看板与填报一体</div></div>
         </div>
         <div class="meta">
           <div class="seg wr-mode" id="modeSeg">
@@ -1156,7 +1229,7 @@ main#view{padding-top:18px;padding-bottom:26px}
             <button data-m="all">全部</button>
           </div>
           <button class="navb" id="prev" aria-label="上一期">◀</button>
-          <span class="plabel" id="plabel">—</span>
+          <span class="plabel" id="plabel" role="button" tabindex="0" title="点击自定义起止日期" aria-haspopup="dialog">—</span>
           <button class="navb" id="next" aria-label="下一期">▶</button>
           <button class="back" id="back" hidden>回到本期</button>
           <span class="vsep hd-sep"></span>
@@ -1281,10 +1354,130 @@ function deptOptions(key) {
     '<optgroup label="事业部汇总">' + groups.map(g => item(g,g)).join('') + '</optgroup>' +
     '<optgroup label="具体部门 / 大区">' + fine.map(d => item('raw:' + d, d)).join('') + '</optgroup>'
 }
+const uniqArr = a => [...new Set((a || []).filter(Boolean))]
+const matchAny = (values, selected) => !selected || !selected.length || (values || []).some(v => selected.includes(v))
+const matchDeptAny = (t, keys) => !keys || !keys.length || keys.some(k => deptMatches(t, k))
+function deptMsData(selected = []) {
+  const groups = deptList()
+  const details = uniqArr([...(window.WRBridge?.options?.('d') || []), ...B.flatMap(t => parts(t.d))]).sort()
+  const secondary = new Set(B.flatMap(t => parts(t.d).slice(1)))
+  const fine = details.filter(d => !groups.includes(d) || /国内|国际/.test(d) || secondary.has(d))
+  const rows = []
+  const missing = selected.filter(k => k && !groups.includes(k) && !fine.some(d => 'raw:' + d === k))
+  if (missing.length) missing.forEach(k => rows.push({ v:k, l:k.replace(/^raw:/, ''), group:'当前选择' }))
+  groups.forEach(g => rows.push({ v:g, l:g, group:'事业部汇总' }))
+  fine.forEach(d => rows.push({ v:'raw:' + d, l:d, group:'具体部门 / 大区' }))
+  return rows
+}
+function msOptionRows(options, selected) {
+  let lastGroup = null
+  return options.map(o => {
+    const group = o.group && o.group !== lastGroup ? (lastGroup = o.group, `<div class="ms-group">${esc(o.group)}</div>`) : ''
+    const on = selected.includes(o.v)
+    const dot = o.color ? `style="background:${esc(o.color)}"` : ''
+    return group + `<button type="button" class="ms-opt${on ? ' on' : ''}" data-ms-value="${esc(o.v)}" role="option" aria-selected="${on}">
+      <span class="ms-opt-dot" ${dot}></span><span class="ms-txt">${esc(o.l)}</span><span class="ms-check">✓</span>
+    </button>`
+  }).join('')
+}
+function msHtml(cfg) {
+  const selected = cfg.selected || []
+  const options = cfg.options || []
+  const one = selected.length === 1 ? options.find(o => o.v === selected[0]) : null
+  const label = !selected.length ? cfg.allLabel : one ? one.l : `${cfg.short || cfg.allLabel} · ${selected.length}`
+  const searchable = cfg.searchable !== false && options.length > 7
+  return `<div class="ms" id="${esc(cfg.id)}" data-ms data-title="${esc(cfg.allLabel)}" data-short="${esc(cfg.short || cfg.allLabel)}" data-active="${selected.length ? 1 : 0}"${cfg.width ? ` style="width:${cfg.width}px;max-width:${cfg.width}px"` : ''}>
+    <button type="button" class="ms-btn" data-ms-btn aria-haspopup="listbox" aria-expanded="false">
+      <i class="ms-dot"></i><span class="ms-label">${esc(label)}</span><span class="ms-cnt">${selected.length}</span><span class="ms-arrow">▼</span>
+    </button>
+    <div class="ms-pop" role="listbox" aria-multiselectable="true">
+      ${searchable ? '<div class="ms-search"><input type="search" data-ms-search placeholder="搜索选项" autocomplete="off"></div>' : ''}
+      <div class="ms-list">${msOptionRows(options, selected) || '<div class="ms-empty">暂无可选项</div>'}</div>
+      <div class="ms-foot"><span data-ms-summary>${selected.length ? `已选 ${selected.length} 项` : '可多选'}</span><button type="button" data-ms-clear>清空</button></div>
+    </div>
+  </div>`
+}
+function syncMs(root, selected) {
+  if (!root) return
+  selected = selected || []
+  root.__selected = selected.slice()
+  root.dataset.active = selected.length ? '1' : '0'
+  const cnt = root.querySelector('.ms-cnt'); if (cnt) cnt.textContent = selected.length
+  const sum = root.querySelector('[data-ms-summary]'); if (sum) sum.textContent = selected.length ? `已选 ${selected.length} 项` : '可多选'
+  const label = root.querySelector('.ms-label')
+  if (label) {
+    if (!selected.length) label.textContent = root.dataset.title
+    else if (selected.length === 1) {
+      const opt = root.querySelector(`[data-ms-value="${CSS.escape(selected[0])}"] .ms-txt`)
+      label.textContent = opt ? opt.textContent : selected[0]
+    } else label.textContent = `${root.dataset.short || root.dataset.title} · ${selected.length}`
+  }
+  root.querySelectorAll('.ms-opt').forEach(btn => {
+    const on = selected.includes(btn.dataset.msValue)
+    btn.classList.toggle('on', on)
+    btn.setAttribute('aria-selected', on ? 'true' : 'false')
+  })
+}
+function closeAllMs(except) {
+  document.querySelectorAll('.ms.open').forEach(m => { if (m !== except) { m.classList.remove('open'); const b=m.querySelector('[data-ms-btn]'); if(b)b.setAttribute('aria-expanded','false') } })
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-ms-btn]')
+  if (btn) {
+    const root = btn.closest('.ms')
+    const willOpen = !root.classList.contains('open')
+    closeAllMs(root)
+    root.classList.toggle('open', willOpen)
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false')
+    if (willOpen) { const inp = root.querySelector('[data-ms-search]'); if (inp) setTimeout(() => inp.focus(), 30) }
+    e.stopPropagation()
+    return
+  }
+  const clear = e.target.closest('[data-ms-clear]')
+  if (clear) {
+    const root = clear.closest('.ms')
+    syncMs(root, [])
+    root.dispatchEvent(new CustomEvent('mschange', { bubbles:true, detail:{ id:root.id, selected:[], value:'' } }))
+    e.stopPropagation()
+    return
+  }
+  const opt = e.target.closest('[data-ms-value]')
+  if (opt) {
+    const root = opt.closest('.ms')
+    let selected = (root.__selected || []).slice()
+    const v = opt.dataset.msValue
+    if (v === '') selected = []
+    else if (selected.includes(v)) selected = selected.filter(x => x !== v)
+    else selected.push(v)
+    syncMs(root, selected)
+    root.dispatchEvent(new CustomEvent('mschange', { bubbles:true, detail:{ id:root.id, selected, value:v } }))
+    e.stopPropagation()
+    return
+  }
+  if (!e.target.closest('.ms')) closeAllMs()
+}, true)
+document.addEventListener('input', e => {
+  const inp = e.target.closest('[data-ms-search]')
+  if (!inp) return
+  const kw = inp.value.trim().toLowerCase()
+  const root = inp.closest('.ms')
+  root.querySelectorAll('.ms-opt').forEach(btn => {
+    btn.style.display = !kw || btn.textContent.toLowerCase().includes(kw) ? '' : 'none'
+  })
+  root.querySelectorAll('.ms-group').forEach(g => {
+    let n = g.nextElementSibling, visible = false
+    while (n && !n.classList.contains('ms-group')) {
+      if (n.classList.contains('ms-opt') && n.style.display !== 'none') { visible = true; break }
+      n = n.nextElementSibling
+    }
+    g.style.display = visible ? '' : 'none'
+  })
+})
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllMs() })
 
 /* ---------- 运行状态 ---------- */
 const B = []
-const P = {v:'schedule', m:'week', off:0, who:'', st:'', dept:'', q:'', page:0, dpage:0, gdone:false, sk:'', sd:1, psort:'', mode:'edit'}
+const P = {v:'schedule', m:'week', off:0, ca:'', cb:'', who:'', fWho:[], fSt:[], fDept:[], fTy:[], q:'', page:0, dpage:0, gdone:false, sk:'', sd:1, psort:'', mode:'edit'}
 let STAGES_OK = true, EV = [], EVENTS_OK = true  /* 旧版融合：阶段字段兜底 / 操作流水（新增项目、提交审核） */
 const S = {lead:[72,48,24,12], updated:null, sync:'live', loading:true, err:''}
 const CYC = new Map()
@@ -1353,6 +1546,11 @@ function cyc(t){
 }
 function range(){
   const n = new Date(), o = P.off
+  if (P.m === 'custom' && P.ca && P.cb) {
+    const span = Math.max(0, ddiff(P.ca, P.cb));
+    const shift = o * (span + 1);
+    return [addD(P.ca, shift), addD(P.cb, shift)];
+  }
   if (P.m === 'day') { const d = addD(TD(), o); return [d, d] }
   if (P.m === 'week') {
     const down = (n.getDay() + 6) % 7
@@ -1375,6 +1573,13 @@ function range(){
 }
 function lab(){
   const [a, b] = range()
+  const md = s => String(s || '').slice(5).replace('-', '/')
+  if (P.m === 'custom') {
+    if (!P.ca || !P.cb) return '自定义时间'
+    return P.ca.slice(0, 4) === P.cb.slice(0, 4)
+      ? md(a) + ' ~ ' + md(b)
+      : a + ' ~ ' + b
+  }
   if (P.m === 'day') return a
   if (P.m === 'week') return a.slice(5) + ' ~ ' + b.slice(5)
   if (P.m === 'month') return a.slice(0, 7)
@@ -1395,8 +1600,11 @@ function slice(){
   const [a, b] = range()
   const q = (P.q || '').trim().toLowerCase()
   const okQ = t => !q || [t.t, t.r, t.de, t.ty, t.d].join(' ').toLowerCase().includes(q)
-  const okDept = t => deptMatches(t, P.dept)
-  const okSt = t => !P.st || t.s === P.st
+  const okDept = t => matchDeptAny(t, P.fDept)
+  const okSt = t => matchAny([t.s], P.fSt)
+  const okTy = t => matchAny(parts(t.ty), P.fTy)
+  const okFilterWho = t => matchAny(parts(t.de), P.fWho)
+  const okDrillWho = t => !P.who || deHas(t, P.who)
   const inP = t => {
     const e = t.b || t.a
     if (!e) return P.m === 'all'
@@ -1404,9 +1612,9 @@ function slice(){
     if (P.m === 'day') return (t.a || e) <= a && a <= e
     return e >= a && e <= b
   }
-  const preWho = B.filter(inP).filter(okDept).filter(okQ).filter(okSt)
-  const view = preWho.filter(t => !P.who || deHas(t, P.who))
-  const noPeriod = B.filter(okDept).filter(okQ).filter(t => !P.who || deHas(t, P.who))
+  const preWho = B.filter(inP).filter(okDept).filter(okQ).filter(okSt).filter(okTy)
+  const view = preWho.filter(okFilterWho).filter(okDrillWho)
+  const noPeriod = B.filter(okDept).filter(okQ).filter(okSt).filter(okTy).filter(okFilterWho).filter(okDrillWho)
   return {a, b, view, preWho, noPeriod}
 }
 function statusKeys(){
@@ -1510,7 +1718,10 @@ function riskOf(t){
   return {t, h, end: du.end, label: du.label, over: h < 0, lv: h < 0 ? 0 : Math.min.apply(null, near)}
 }
 function riskList(){
-  return B.filter(t => deptMatches(t, P.dept))
+  return B.filter(t => matchDeptAny(t, P.fDept))
+    .filter(t => matchAny(parts(t.ty), P.fTy))
+    .filter(t => matchAny(parts(t.de), P.fWho))
+    .filter(t => matchAny([t.s], P.fSt))
     .filter(t => !P.who || deHas(t, P.who))
     .map(t => riskOf(t)).filter(Boolean)
     .sort((a, b) => a.h - b.h)
@@ -1665,15 +1876,23 @@ function designerStats(list){
 }
 
 /* ---------- 通用工具栏 ---------- */
+function boardTypeOptions() {
+  return uniqArr([
+    ...(window.WRBridge?.options?.('ty') || []),
+    ...B.flatMap(t => parts(t.ty)),
+    ...P.fTy
+  ]).map(v => ({ v, l:v }))
+}
 function toolbar(){
-  const sts = statusKeys()
-  const chips = '<button class="chip ' + (P.st ? '' : 'on') + '" data-st="" style="' + (P.st ? '' : 'background:var(--brand)') + '">全部</button>' +
-    sts.map(s => '<button class="chip ' + (P.st === s ? 'on' : '') + '" data-st="' + esc(s) + '" style="' + (P.st === s ? 'background:' + stColor(s) : '') + '">' + esc(s) + '</button>').join('')
-  const dss = designerList()
-  const any = P.st || P.dept || P.who || P.q
-  return '<div class="toolbar"><div class="chips">' + chips + '</div>' +
-    '<select class="sel" id="dept" aria-label="按事业部或大区筛选">' + deptOptions(P.dept) + '</select>' +
-    '<select class="sel" id="who"><option value="">全部设计师</option>' + dss.map(d => '<option value="' + esc(d) + '"' + (P.who === d ? ' selected' : '') + '>' + esc(d) + '</option>').join('') + '</select>' +
+  const sts = statusKeys().map(s => ({ v:s, l:s, color:SC[s] }))
+  const dss = uniqArr([...designerList(), ...P.fWho]).map(d => ({ v:d, l:d }))
+  const depts = deptMsData(P.fDept)
+  const any = P.fSt.length || P.fDept.length || P.fWho.length || P.fTy.length || P.q || P.who
+  return '<div class="toolbar">' +
+    msHtml({ id:'msTy', allLabel:'全部设计类型', short:'设计类型', options:boardTypeOptions(), selected:P.fTy }) +
+    msHtml({ id:'msDept', allLabel:'全部事业部 / 部门', short:'部门', options:depts, selected:P.fDept, width:226 }) +
+    msHtml({ id:'msWho', allLabel:'全部设计师', short:'设计师', options:dss, selected:P.fWho }) +
+    msHtml({ id:'msSt', allLabel:'全部状态', short:'状态', options:sts, selected:P.fSt, width:178 }) +
     '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="搜索项目、部门、需求人或设计师" autocomplete="off" value="' + esc(P.q) + '"></div>' +
     '<button class="clear" id="clr"' + (any ? '' : ' hidden') + '>清除筛选</button></div>'
 }
@@ -1778,7 +1997,7 @@ function boardSpan(cur){
 }
 function boardTitle(){
   if (P.off && P.m !== 'all') return '工作排期'
-  return ({day:'今日排期',week:'本周排期',month:'本月排期',quarter:'本季度排期',year:'本年度排期',all:'全部排期'})[P.m]
+  return ({day:'今日排期',week:'本周排期',month:'本月排期',quarter:'本季度排期',year:'本年度排期',custom:'自定义周期排期',all:'全部排期'})[P.m] || '工作排期'
 }
 function dueLabel(d){
   if (!d) return '—'
@@ -2090,7 +2309,7 @@ function drawCharts(cur){
       if (P.m === 'day') {
         const down = (new Date(a + 'T00:00').getDay() + 6) % 7
         a = addD(a, -down); b = addD(a, 6)
-        list = B.filter(t => deHas(t, P.who)).filter(t => deptMatches(t, P.dept)).filter(t => !P.st || t.s === P.st)
+        list = cur.noPeriod.filter(t => deHas(t, P.who))
       }
       const tr = trendFor(list, a, b)
       const hint = document.getElementById('dtrHint')
@@ -2254,8 +2473,17 @@ function bindSearch(input, save, refresh) {
     }
   }
 }
+function applyBoardMs(id, selected){
+  if (id === 'msTy') P.fTy = selected
+  else if (id === 'msDept') P.fDept = selected
+  else if (id === 'msWho') P.fWho = selected
+  else if (id === 'msSt') P.fSt = selected
+  else return
+  P.page = 0; P.dpage = 0
+  const clr = $('#clr'); if (clr) clr.hidden = !(P.fTy.length || P.fDept.length || P.fWho.length || P.fSt.length || P.q || P.who)
+  render(true)
+}
 function bind(cur){
-  $$('#view [data-st]').forEach(b => b.onclick = () => { P.st = b.dataset.st; P.page = 0; P.dpage = 0; render() })
   $$('#view th[data-sk]').forEach(th => th.onclick = () => {
     const k = th.dataset.sk
     if (P.sk === k) P.sd = -P.sd
@@ -2263,14 +2491,16 @@ function bind(cur){
     P.page = 0
     render()
   })
-  const dept = $('#dept'); if (dept) dept.onchange = () => { P.dept = dept.value; P.page = 0; P.dpage = 0; render() }
-  const who = $('#who'); if (who) who.onchange = () => { P.who = who.value; P.dpage = 0; P.page = 0; render() }
   bindSearch($('#q'), value => {
     P.q = value; P.page = 0; P.dpage = 0
-    $('#clr').hidden = !(P.q || P.st || P.who || P.dept)
+    const clr = $('#clr'); if (clr) clr.hidden = !(P.q || P.fSt.length || P.fDept.length || P.fWho.length || P.fTy.length || P.who)
   }, () => render(true))
   const clr = $('#clr')
-  if (clr) clr.onclick = () => { P.st = ''; P.dept = ''; P.who = ''; P.q = ''; P.page = 0; P.dpage = 0; render() }
+  if (clr) clr.onclick = () => {
+    P.st = ''; P.dept = ''; P.who = ''; P.q = ''
+    P.fSt = []; P.fDept = []; P.fWho = []; P.fTy = []
+    P.page = 0; P.dpage = 0; render()
+  }
   $$('#view [data-gdone]').forEach(b => b.onclick = () => { P.gdone = !P.gdone; render() })
   $$('#view [data-psort]').forEach(b => b.onclick = () => {
     const k = b.dataset.psort || ''
@@ -2303,12 +2533,19 @@ function render(resultsOnly = false){
   syncBadge()
   $$('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.v === P.v))
   $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === P.m))
-  const pl = $('#plabel'); if (pl) pl.textContent = lab()
+  const pl = $('#plabel'); if (pl) {
+    pl.textContent = lab();
+    pl.title = P.m === 'all' ? '点击选择自定义起止日期' : '点击修改起止日期';
+    pl.setAttribute('aria-expanded', $('#datePop') ? 'true' : 'false');
+  }
   const allMode = P.m === 'all'
   const prev = $('#prev'), next = $('#next')
   if (prev) prev.disabled = allMode
   if (next) next.disabled = allMode
-  const back = $('#back'); if (back) back.hidden = !(P.off !== 0 && !allMode)
+  const back = $('#back'); if (back) {
+    back.hidden = !(P.off !== 0 && !allMode)
+    back.textContent = P.m === 'custom' ? '回到所选区间' : '回到本期'
+  }
   CH.forEach(c => { try { c.dispose() } catch (e) {} }); CH = []
 
   const view = $('#view')
@@ -2340,6 +2577,80 @@ function render(resultsOnly = false){
   drawCharts(cur)
 }
 
+/* ---------- 自定义时间范围 ---------- */
+function closeDatePop(){
+  const pop = $('#datePop');
+  if (pop) pop.remove();
+  const mask = $('#dateMask');
+  if (mask) mask.remove();
+  const pl = $('#plabel');
+  if (pl) pl.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('mousedown', onDatePopOutside, true);
+}
+function onDatePopOutside(e){
+  const pop = $('#datePop'), pl = $('#plabel');
+  if (pop && !pop.contains(e.target) && e.target !== pl && !(pl && pl.contains(e.target))) closeDatePop();
+}
+function openDatePop(){
+  const pl = $('#plabel');
+  if (!pl) return;
+  if ($('#datePop')) { closeDatePop(); return; }
+  const cur = P.m === 'all' || !P.ca || !P.cb ? [addD(TD(), -6), TD()] : range();
+  const r = pl.getBoundingClientRect();
+  const popH = 258;
+  const top = r.bottom + 8 + popH > window.innerHeight ? Math.max(8, r.top - popH - 8) : r.bottom + 8;
+  const left = Math.max(10, Math.min(r.left, window.innerWidth - 316));
+  document.body.insertAdjacentHTML('beforeend', `<div id="dateMask"></div><div id="datePop" role="dialog" aria-modal="true" aria-label="选择自定义时间范围" style="top:${top}px;left:${left}px">
+    <div class="dp-title">📅 自定义时间范围</div>
+    <div class="dp-grid">
+      <label>开始日期<input type="date" id="dpStart" value="${esc(cur[0])}"></label>
+      <label>结束日期<input type="date" id="dpEnd" value="${esc(cur[1])}"></label>
+    </div>
+    <div class="dp-quick">
+      <button type="button" data-dpquick="week">本周</button>
+      <button type="button" data-dpquick="month">本月</button>
+      <button type="button" data-dpquick="7">近 7 天</button>
+      <button type="button" data-dpquick="30">近 30 天</button>
+    </div>
+    <div class="dp-foot">
+      <button type="button" class="wbtn" id="dpCancel">取消</button>
+      <button type="button" class="wbtn pri" id="dpApply">应用范围</button>
+    </div>
+  </div>`);
+  pl.setAttribute('aria-expanded', 'true');
+  const pop = $('#datePop'), s = $('#dpStart'), e = $('#dpEnd');
+  const setRange = (a, b) => { s.value = a; e.value = b; };
+  pop.querySelectorAll('[data-dpquick]').forEach(btn => btn.onclick = () => {
+    const k = btn.dataset.dpquick, now = new Date();
+    if (k === 'week') {
+      const down = (now.getDay() + 6) % 7;
+      const a = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - down));
+      setRange(a, addD(a, 6));
+    } else if (k === 'month') {
+      const a = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+      setRange(a, iso(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+    } else {
+      const n = +k;
+      setRange(addD(TD(), -(n - 1)), TD());
+    }
+  });
+  const apply = () => {
+    const a = s.value, b = e.value;
+    if (!a || !b) return toast('请选择开始和结束日期');
+    if (a > b) return toast('开始日期不能晚于结束日期');
+    P.m = 'custom'; P.ca = a; P.cb = b; P.off = 0; P.page = 0; P.dpage = 0;
+    if (window.WRBridge) window.WRBridge.resetPage();
+    closeDatePop(); render();
+    toast(`已切换到自定义范围：${a} ~ ${b}`);
+  };
+  $('#dpApply').onclick = apply;
+  $('#dpCancel').onclick = closeDatePop;
+  const mask = $('#dateMask');
+  if (mask) mask.addEventListener('mousedown', closeDatePop);
+  [s, e].forEach(inp => inp.onkeydown = ev => { if (ev.key === 'Enter') apply(); if (ev.key === 'Escape') closeDatePop(); });
+  setTimeout(() => document.addEventListener('mousedown', onDatePopOutside, true), 0);
+}
+
 /* ---------- 固定区域交互 ---------- */
 function initChrome(){
   const tabs = $('#tabs')
@@ -2354,6 +2665,11 @@ function initChrome(){
     P.m = b.dataset.m; P.off = 0; P.page = 0; P.dpage = 0; window.WRBridge.resetPage()
     render()
   }
+  const pl = $('#plabel');
+  if (pl) {
+    pl.onclick = e => { e.stopPropagation(); openDatePop(); };
+    pl.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDatePop(); } };
+  }
   const prev = $('#prev'), next = $('#next'), back = $('#back')
   if (prev) prev.onclick = () => { if (P.m === 'all') return; P.off--; P.page = 0; P.dpage = 0; window.WRBridge.resetPage(); render() }
   if (next) next.onclick = () => { if (P.m === 'all') return; P.off++; P.page = 0; P.dpage = 0; window.WRBridge.resetPage(); render() }
@@ -2364,7 +2680,13 @@ function initChrome(){
     clearTimeout(window.__rz)
     window.__rz = setTimeout(() => CH.forEach(c => { try { c.resize() } catch (e) {} }), 160)
   })
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer() })
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); closeAllMs(); } })
+  document.addEventListener('mschange', e => {
+    const id = e.detail?.id || e.target?.id
+    if (!id) return
+    if (id.indexOf('eMs') === 0) { window.WRBridge?.setMs?.(id, e.detail.selected || []); return; }
+    applyBoardMs(id, e.detail.selected || [])
+  })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) releasePointer()
     else if (!S.loading && (pending || Date.now() - lastSync > 60000)) scheduleSync()
@@ -2440,7 +2762,7 @@ initChrome()
   const WR = {
     role: LS.raw(ROLE_K) || '',
     user: LS.raw(USER_K) || '',
-    eDept: '', eSt: '', eQ: '', eWho: '', eSort: 'st', eDir: 1, ePage: 0, hl: null
+    eDepts: [], eTys: [], eSts: [], eQ: '', eWhos: [], eSort: 'st', eDir: 1, ePage: 0, hl: null
   };
   let CFG = { add: { ty: [], d: [], r: [], de: [] }, del: { ty: [], d: [], r: [], de: [] } };
   let fired = LS.get('fired', {});
@@ -2456,6 +2778,7 @@ initChrome()
     if (!n) return false;
     return splitMulti(t.de).map(stripName).includes(n);
   }
+  const matchNames = (t, selected) => !selected || !selected.length || selected.some(n => nameHas(t, n));
   function opt(k) {
     // 与 index 同源。原始任务中的多值字段按逗号拆分，不使用统计汇总名。
     const base = k === 'ty' ? TY_PRESET : B.flatMap(t => parts(t[k]));
@@ -2537,9 +2860,10 @@ initChrome()
     return e >= a && e <= b;
   }
   function listRows() {
-    let l = roleRows().filter(inPeriod).filter(t => deptMatches(t, WR.eDept));
-    if (WR.eWho) l = l.filter(t => nameHas(t, WR.eWho));
-    if (WR.eSt) l = l.filter(t => t.s === WR.eSt);
+    let l = roleRows().filter(inPeriod).filter(t => matchDeptAny(t, WR.eDepts));
+    if (WR.eTys.length) l = l.filter(t => matchAny(splitMulti(t.ty), WR.eTys));
+    if (WR.eWhos.length) l = l.filter(t => matchNames(t, WR.eWhos));
+    if (WR.eSts.length) l = l.filter(t => matchAny([t.s], WR.eSts));
     const q = WR.eQ.trim().toLowerCase();
     if (q) l = l.filter(t => [t.t, t.r, t.de, t.ty, t.d, t.note].join(' ').toLowerCase().includes(q));
     const dir = WR.eDir;
@@ -2584,8 +2908,10 @@ initChrome()
     return out.sort((a, b) => a.h - b.h);
   }
   function periodAlerts() {
-    let rows = roleRows().filter(t => deptMatches(t, WR.eDept));
-    if (WR.eWho) rows = rows.filter(t => nameHas(t, WR.eWho));
+    let rows = roleRows().filter(t => matchDeptAny(t, WR.eDepts));
+    if (WR.eTys.length) rows = rows.filter(t => matchAny(splitMulti(t.ty), WR.eTys));
+    if (WR.eWhos.length) rows = rows.filter(t => matchNames(t, WR.eWhos));
+    if (WR.eSts.length) rows = rows.filter(t => matchAny([t.s], WR.eSts));
     const al = taskAlerts(rows);
     if (P.m === 'all') return al;
     const [a, b] = range();
@@ -2612,14 +2938,14 @@ initChrome()
     renderId();
     const rows = listRows();
     const al = periodAlerts();
-    const stKeys = uniq([...statusKeys(), WR.eSt]);
-    const designers = uniq([...opt('de'), WR.eWho]);
+    const stKeys = uniq([...statusKeys(), ...WR.eSts]);
+    const designers = uniq([...opt('de'), ...WR.eWhos]);
+    const typeNames = uniq([...opt('ty'), ...B.flatMap(t => splitMulti(t.ty)), ...WR.eTys]);
+    const stOptions = stKeys.map(s => ({ v:s, l:s, color:stColor(s) }));
+    const deptFilterRows = deptMsData(WR.eDepts);
     const pgN = Math.max(1, Math.ceil(rows.length / 50));
     WR.ePage = Math.min(WR.ePage, pgN - 1);
     const page = rows.slice(WR.ePage * 50, WR.ePage * 50 + 50);
-
-    const chips = [['', '全部']].concat(stKeys.map(s => [s, s])).map(([v, n]) =>
-      `<button type="button" class="wchip ${WR.eSt === v ? 'on' : ''}" data-est="${esc(v)}">${esc(n)}</button>`).join('');
 
     const alertHtml = al.length ? `<div class="ev-alert">
       <h3>🔔 预警项目（${al.length}）· 截止日 18:00</h3>
@@ -2634,6 +2960,8 @@ initChrome()
           <div class="a2meta">${esc(x.t.de || '未分配')} · ${esc(x.t.d || '未填写部门')}${x.t.r ? ' · 需求：' + esc(x.t.r) : ''}</div>
         </button>`).join('')}
       </div></div>` : '';
+
+    const alertBlock = `<div id="editAlertSlot">${alertHtml}</div>`;
 
     const cardsHtml = page.length ? `<div class="wgrid">${page.map(t => {
       const pct = Math.round((+t.p || 0) * 100);
@@ -2661,28 +2989,29 @@ initChrome()
       <button class="wbtn sm" data-epg="${WR.ePage + 1}" ${WR.ePage >= pgN - 1 ? 'disabled' : ''}>下一页</button>
     </div>` : '';
 
-    const empty = WR.eQ || WR.eSt || WR.eWho || WR.eDept
+    const hasFilter = !!(WR.eQ || WR.eSts.length || WR.eWhos.length || WR.eDepts.length || WR.eTys.length);
+    const empty = hasFilter
       ? '当前时间范围内没有匹配的任务，可清除筛选或选择「全部」时间'
       : '当前周期暂无任务，点击右上角「新建任务」开始填报';
     const content = cardsHtml + (page.length ? '' : '<div class="ev-empty">' + empty + '</div>') + pager;
     const area = $('#editResults');
     if (resultsOnly && area) {
       area.innerHTML = content;
+      const alertSlot = $('#editAlertSlot');
+      if (alertSlot) alertSlot.innerHTML = alertHtml;
       bindSliders(area);
     } else {
     $('#view').innerHTML = `
       ${STAGES_OK ? '' : '<div class="warnbar">⚠ 数据库 tasks 表缺少 stages 字段，阶段时间暂无法云端保存。请在 Supabase → SQL Editor 执行：<b>alter table tasks add column if not exists stages jsonb default \'[]\'::jsonb; notify pgrst, \'reload schema\';</b></div>'}
-      ${alertHtml}
+      ${alertBlock}
       <div class="card">
         <div class="ev-filters">
-          ${chips}
           <span class="sp" style="flex:1"></span>
-          <select class="sel" id="eDept" title="按事业部或大区筛选" aria-label="按事业部或大区筛选">${deptOptions(WR.eDept)}</select>
-          ${isLead() ? `<select class="sel" id="eWho" title="按设计师筛选">
-            <option value="">全部设计师</option>
-            ${designers.map(d => `<option value="${esc(d)}" ${WR.eWho === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}
-          </select>` : ''}
-          <select class="sel" id="eSort" title="排序方式">
+          ${msHtml({ id:'eMsTy', allLabel:'全部设计类型', short:'类型', options:typeNames.map(v => ({v,l:v})), selected:WR.eTys })}
+          ${msHtml({ id:'eMsDept', allLabel:'全部事业部 / 部门', short:'部门', options:deptFilterRows, selected:WR.eDepts, width:226 })}
+          ${isLead() ? msHtml({ id:'eMsWho', allLabel:'全部设计师', short:'设计师', options:designers.map(v => ({v,l:v})), selected:WR.eWhos }) : ''}
+          ${msHtml({ id:'eMsSt', allLabel:'全部状态', short:'状态', options:stOptions, selected:WR.eSts, width:178 })}
+          <select class="sel" id="eSort" title="排序方式" aria-label="排序方式">
             <option value="due" ${WR.eSort === 'due' ? 'selected' : ''}>按计划完成</option>
             <option value="ty" ${WR.eSort === 'ty' ? 'selected' : ''}>按设计类型</option>
             <option value="de" ${WR.eSort === 'de' ? 'selected' : ''}>按设计师</option>
@@ -2690,14 +3019,14 @@ initChrome()
           </select>
           <button class="wbtn sm" id="eDir" title="切换升降序">${WR.eDir > 0 ? '升序 ↑' : '降序 ↓'}</button>
           <input type="search" class="sel" id="eQ" aria-label="搜索任务" placeholder="搜索项目、部门、人员或备注" autocomplete="off" value="${esc(WR.eQ)}">
-          <button id="eClear" class="clear" ${WR.eQ || WR.eWho || WR.eSt || WR.eDept ? '' : 'hidden'}>清除筛选</button>
+          <button id="eClear" class="clear" ${hasFilter ? '' : 'hidden'}>清除筛选</button>
         </div>
         <div id="editResults">${content}</div>
       </div>`;
       bindEdit();
     }
 
-    $('#hdTitle').innerHTML = `<h2>${isLead() ? '任务卡' : '我的任务卡'}</h2><p>${esc(lab())} · ${isLead() ? '全组' : esc(WR.user)}共 ${rows.length} 项${WR.eWho ? ' · 筛选：' + esc(WR.eWho) : ''}</p>`;
+    $('#hdTitle').innerHTML = `<h2>${isLead() ? '任务卡' : '我的任务卡'}</h2><p>${esc(lab())} · ${isLead() ? '全组' : esc(WR.user)}共 ${rows.length} 项${WR.eWhos.length ? ' · 筛选：' + esc(WR.eWhos.join('、')) : ''}</p>`;
     if (!resultsOnly) $('#hdActions').innerHTML = `<button class="wbtn" data-act="csv">⬇ 导出 CSV</button><button class="wbtn" data-act="copy">📋 复制汇报</button>`;
 
     if (WR.hl) {
@@ -2726,7 +3055,18 @@ initChrome()
     canEdit: t => isLead() || nameHas(t, WR.user),
     patch: (t, fields, msg) => patch(t, fields, msg),
     guardSlider: (el, onval, oncommit) => guardSlider(el, onval, oncommit),
-    stByP: p => stByP(p)
+    stByP: p => stByP(p),
+    setMs: (id, selected) => {
+      if (id === 'eMsTy') WR.eTys = selected;
+      else if (id === 'eMsDept') WR.eDepts = selected;
+      else if (id === 'eMsWho') WR.eWhos = selected;
+      else if (id === 'eMsSt') WR.eSts = selected;
+      else return;
+      WR.ePage = 0;
+      editView(true);
+      const clear = $('#eClear');
+      if (clear) clear.hidden = !(WR.eQ || WR.eSts.length || WR.eWhos.length || WR.eDepts.length || WR.eTys.length);
+    }
   };
 
   function bindEdit() {
@@ -2750,8 +3090,6 @@ initChrome()
       }
       const jump = e.target.closest('[data-jump]');
       if (jump) { e.stopPropagation(); jumpToTask(jump.dataset.jump); return; }
-      const est = e.target.closest('[data-est]');
-      if (est) { WR.eSt = est.dataset.est; WR.ePage = 0; render(); return; }
       const epg = e.target.closest('[data-epg]');
       if (epg && !epg.disabled) { WR.ePage = +epg.dataset.epg; render(); return; }
       const pathBtn = e.target.closest('[data-path]');
@@ -2790,20 +3128,17 @@ initChrome()
         if (t) openForm(t);
       }
     };
-    const who = $('#eWho');
-    if (who) who.onchange = () => { WR.eWho = who.value; WR.ePage = 0; render(); };
     const sort = $('#eSort');
     if (sort) sort.onchange = () => { WR.eSort = sort.value; WR.ePage = 0; render(); };
     const dir = $('#eDir');
     if (dir) dir.onclick = () => { WR.eDir = -WR.eDir; render(); };
-    $('#eDept').onchange = e => { WR.eDept = e.target.value; WR.ePage = 0; render(); };
     $('#eClear').onclick = () => {
-      WR.eQ = WR.eSt = WR.eDept = WR.eWho = ''; WR.ePage = 0; render();
+      WR.eQ = ''; WR.eSts = []; WR.eDepts = []; WR.eWhos = []; WR.eTys = []; WR.ePage = 0; render();
       $('#eQ').focus({preventScroll:true});
     };
     bindSearch($('#eQ'), value => {
       WR.eQ = value; WR.ePage = 0;
-      $('#eClear').hidden = !(value || WR.eWho || WR.eSt || WR.eDept);
+      $('#eClear').hidden = !(value || WR.eWhos.length || WR.eSts.length || WR.eDepts.length || WR.eTys.length);
     }, () => editView(true));
     bindSliders(root);
   }
@@ -2829,10 +3164,11 @@ initChrome()
   function jumpToTask(id) {
     const t = B.find(x => x.id == id);
     if (!t) return;
-    if (!deptMatches(t, WR.eDept)) WR.eDept = '';
-    if (WR.eSt && t.s !== WR.eSt) WR.eSt = '';
+    if (!matchDeptAny(t, WR.eDepts)) WR.eDepts = [];
+    if (WR.eSts.length && !WR.eSts.includes(t.s)) WR.eSts = [];
     if (WR.eQ && ![t.t,t.r,t.de,t.ty,t.d,t.note].join(' ').toLowerCase().includes(WR.eQ.trim().toLowerCase())) WR.eQ = '';
-    if (WR.eWho && !nameHas(t, WR.eWho)) WR.eWho = '';
+    if (WR.eWhos.length && !matchNames(t, WR.eWhos)) WR.eWhos = [];
+    if (WR.eTys.length && !matchAny(splitMulti(t.ty), WR.eTys)) WR.eTys = [];
     if (!inPeriod(t)) { P.m = 'all'; P.off = 0; }
     WR.hl = id;
     const idx = listRows().findIndex(x => x.id == id);
@@ -2940,14 +3276,15 @@ initChrome()
 
   /* ---------- 复制汇报（保留 index 格式：事业部 → 设计师） ---------- */
   function reportBase() {
-    let l = roleRows().filter(inPeriod).filter(t => deptMatches(t, WR.eDept));
-    if (WR.eWho) l = l.filter(t => nameHas(t, WR.eWho));
+    let l = roleRows().filter(inPeriod).filter(t => matchDeptAny(t, WR.eDepts));
+    if (WR.eTys.length) l = l.filter(t => matchAny(splitMulti(t.ty), WR.eTys));
+    if (WR.eWhos.length) l = l.filter(t => matchNames(t, WR.eWhos));
     return l;
   }
   function copyReport() {
     const [a, b] = range();
     const m = reportBase();
-    const M = { day: '今日', week: '本周', month: '月度', quarter: '季度', year: '年度', all: '全部' }[P.m] || '';
+    const M = { day: '今日', week: '本周', month: '月度', quarter: '季度', year: '年度', custom: '自定义周期', all: '全部' }[P.m] || '';
     const rl = P.m === 'all' ? '' : (P.m === 'day' ? a : a + ' ~ ' + b);
     const title = P.m === 'all' ? '工作汇报' : M + '工作汇报 ' + rl;
     const st = stat(m);
@@ -2983,7 +3320,7 @@ initChrome()
     const deptRatio = cnt(m, t => G(t.d)).slice(0, 6)
       .map(([k, v]) => `${k} ${Math.round(v / (m.length || 1) * 100)}%`).join('、');
     const text =
-`【${title}】${isLead() ? (WR.eWho || '内容创意组') : WR.user}
+`【${title}】${isLead() ? (WR.eWhos.join('、') || '内容创意组') : WR.user}
 任务总数 ${st.n} 项，完成 ${st.dn} 项（${st.rate}%），进行中/待办 ${st.op} 项
 平均周期 ${st.cy} 天，定稿 ${st.fin} 件
 部门占比：${deptRatio || '无'}
@@ -3512,7 +3849,7 @@ ${gp(byS('待启动'), t => t, lf, 40, '待启动项目')}`;
     render();
   }
   function setRole(role, user, mode) {
-    WR.eWho = WR.eSt = WR.eQ = WR.eDept = '';
+    WR.eWhos = []; WR.eSts = []; WR.eQ = ''; WR.eDepts = []; WR.eTys = [];
     WR.role = role; WR.user = user || '';
     LS.put(ROLE_K, role);
     LS.put(USER_K, WR.user);
